@@ -1,0 +1,2697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/jpeg" href="/assets/ds-logo.jpg">
+    <title>{{file_name}} | DEEPSTREAM</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.plyr.io/3.8.4/plyr.css">
+    <style>
+        :root {
+            --ds-bg: #06090f;
+            --ds-surface: #0d131f;
+            --ds-surface-elevated: #131c2e;
+            --ds-border: rgba(56, 189, 248, 0.14);
+            --ds-border-subtle: rgba(255, 255, 255, 0.08);
+            --ds-accent: #0ea5e9;
+            --ds-accent-bright: #38bdf8;
+            --ds-accent-glow: rgba(14, 165, 233, 0.35);
+            --ds-text: #f1f5f9;
+            --ds-text-muted: #94a3b8;
+        }
+
+        .plyr__progress, .plyr__volume {
+            --plyr-color-main: var(--ds-accent);
+        }
+
+        .plyr__captions,
+        .plyr__caption {
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        video::cue {
+            background: transparent !important;
+            background-color: transparent !important;
+            color: #ffffff !important;
+            text-shadow:
+                -1.5px -1.5px 0 #000,
+                 1.5px -1.5px 0 #000,
+                -1.5px  1.5px 0 #000,
+                 1.5px  1.5px 0 #000,
+                 0 0 5px rgba(0, 0, 0, 0.9),
+                 0 2px 5px rgba(0, 0, 0, 0.9) !important;
+            font-family: inherit !important;
+            font-weight: 500 !important;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: radial-gradient(circle at 50% 0%, #0f1b33 0%, var(--ds-bg) 55%);
+            color: var(--ds-text);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .header {
+            background: rgba(6, 9, 15, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+            text-decoration: none;
+            color: var(--ds-text);
+        }
+
+        .brand-logo {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            object-fit: cover;
+            flex-shrink: 0;
+            box-shadow: 0 2px 12px rgba(0, 87, 255, 0.4);
+        }
+
+        .brand-name {
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #ffffff;
+        }
+
+        .media-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .file-name {
+            font-size: clamp(1rem, 2.5vw, 1.3rem);
+            font-weight: 700;
+            color: #ffffff;
+            line-height: 1.35;
+            word-break: break-word;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-size-pill {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--ds-accent-bright);
+            background: rgba(14, 165, 233, 0.12);
+            border: 1px solid var(--ds-border);
+            padding: 4px 10px;
+            border-radius: 999px;
+            flex-shrink: 0;
+        }
+
+        .player-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: clamp(10px, 1.8vw, 20px) clamp(12px, 3vw, 32px);
+        }
+
+        .player-resizable-wrapper {
+            position: relative;
+            padding: 8px;
+            box-sizing: border-box;
+            width: 72vw;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .player-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--ds-border-subtle);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .custom-subs-overlay {
+            position: absolute !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 56px !important;
+            display: none !important;
+            justify-content: center !important;
+            align-items: center !important;
+            padding: 0 5% !important;
+            pointer-events: none !important;
+            z-index: 25 !important;
+            transition: bottom 0.2s ease !important;
+        }
+
+        .plyr--hide-controls .custom-subs-overlay {
+            bottom: 24px !important;
+        }
+
+        .custom-subs-overlay.on {
+            display: flex !important;
+        }
+
+        .custom-subs-overlay span {
+            display: inline-block !important;
+            background: rgba(6, 9, 15, 0.55) !important;
+            padding: 4px 10px !important;
+            border-radius: 6px !important;
+            font-weight: 500 !important;
+            font-family: inherit !important;
+            font-size: 1.2rem !important;
+            line-height: 1.4 !important;
+            letter-spacing: 0.01em !important;
+            color: #ffffff !important;
+            text-align: center !important;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9) !important;
+            white-space: pre-line !important;
+            word-break: break-word !important;
+            max-width: 90% !important;
+        }
+
+        @media (max-width: 768px) {
+            .custom-subs-overlay {
+                bottom: 42px !important;
+                padding: 0 3% !important;
+            }
+            .plyr--hide-controls .custom-subs-overlay {
+                bottom: 16px !important;
+            }
+            .custom-subs-overlay span {
+                font-size: 0.95rem !important;
+            }
+        }
+
+        .player-container .plyr {
+            height: 100% !important;
+            width: 100% !important;
+            flex: 1;
+        }
+
+        .player-container video {
+            max-width: 100% !important;
+            max-height: 100% !important;
+            width: var(--video-width, 100%) !important;
+            height: var(--video-height, 100%) !important;
+            object-fit: var(--video-object-fit, contain) !important;
+            aspect-ratio: var(--video-aspect-ratio, auto) !important;
+            margin: auto;
+        }
+
+        .resize-handle {
+            position: absolute;
+            z-index: 100;
+            user-select: none;
+            transition: background 0.2s ease, box-shadow 0.2s ease;
+            touch-action: none;
+        }
+
+        .resize-handle.handle-n { top: 0; left: 8px; right: 8px; height: 8px; cursor: ns-resize; }
+        .resize-handle.handle-s { bottom: 0; left: 8px; right: 8px; height: 8px; cursor: ns-resize; }
+        .resize-handle.handle-w { left: 0; top: 8px; bottom: 8px; width: 8px; cursor: ew-resize; }
+        .resize-handle.handle-e { right: 0; top: 8px; bottom: 8px; width: 8px; cursor: ew-resize; }
+        .resize-handle.handle-nw { top: 0; left: 0; width: 10px; height: 10px; cursor: nwse-resize; }
+        .resize-handle.handle-ne { top: 0; right: 0; width: 10px; height: 10px; cursor: nesw-resize; }
+        .resize-handle.handle-sw { bottom: 0; left: 0; width: 10px; height: 10px; cursor: nesw-resize; }
+        .resize-handle.handle-se { bottom: 0; right: 0; width: 10px; height: 10px; cursor: nwse-resize; }
+
+        .resize-handle:hover,
+        .player-resizable-wrapper.resizing .active-handle {
+            background: rgba(14, 165, 233, 0.45);
+            box-shadow: 0 0 10px rgba(14, 165, 233, 0.65);
+        }
+
+        .below-player {
+            width: 72vw;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 clamp(12px, 3vw, 32px) clamp(20px, 3vw, 32px);
+        }
+
+        .action-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            flex: 1;
+            min-width: 130px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 18px;
+            background: var(--ds-surface);
+            border: 1px solid var(--ds-border-subtle);
+            border-radius: 10px;
+            color: var(--ds-text-muted);
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+            text-decoration: none;
+        }
+
+        .action-btn:hover {
+            background: var(--ds-surface-elevated);
+            border-color: var(--ds-border);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+        }
+
+        .action-btn:active {
+            transform: scale(0.97);
+        }
+
+        .action-btn svg {
+            width: 17px;
+            height: 17px;
+            fill: currentColor;
+            flex-shrink: 0;
+        }
+
+        .action-btn.primary {
+            background: linear-gradient(135deg, #0057ff 0%, #0ea5e9 100%);
+            border-color: transparent;
+            color: #fff;
+            box-shadow: 0 4px 18px rgba(0, 87, 255, 0.35);
+        }
+
+        .action-btn.primary:hover {
+            filter: brightness(1.1);
+            box-shadow: 0 6px 22px rgba(14, 165, 233, 0.4);
+        }
+
+        .action-btn.copied {
+            background: rgba(16, 185, 129, 0.14);
+            border-color: rgba(16, 185, 129, 0.45);
+            color: #34d399;
+        }
+
+        .action-btn.casting {
+            background: rgba(14, 165, 233, 0.16);
+            border-color: rgba(14, 165, 233, 0.5);
+            color: var(--ds-accent-bright);
+        }
+
+        footer {
+            background: rgba(13, 19, 31, 0.7);
+            border-top: 1px solid var(--ds-border-subtle);
+            padding: 12px 20px;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-top: auto;
+        }
+
+        footer span {
+            color: var(--ds-accent-bright);
+            font-weight: 500;
+        }
+
+        @media (max-width: 768px) {
+            .player-wrapper { padding: 0; flex: none; }
+            .player-resizable-wrapper { width: 100%; max-width: 100%; height: auto; padding: 8px; }
+            .player-container { border-radius: 8px; }
+            .resize-handle.handle-n, .resize-handle.handle-s { height: 12px; }
+            .resize-handle.handle-w, .resize-handle.handle-e { width: 12px; }
+            .resize-handle.handle-nw, .resize-handle.handle-ne,
+            .resize-handle.handle-sw, .resize-handle.handle-se { width: 16px; height: 16px; }
+            .plyr__control { padding: 10px !important; }
+            .plyr__volume input[type="range"] { display: none !important; }
+            .plyr__control[data-plyr="download"],
+            .plyr__control[data-plyr="pip"],
+            .plyr__control[data-plyr="airplay"] { display: none !important; }
+            .header { padding: 10px 14px; gap: 10px; }
+            .below-player { width: 100%; padding: 12px; }
+            .action-btn { min-width: 100px; padding: 10px 12px; font-size: 0.8rem; }
+        }
+
+        @media (max-width: 480px) {
+            .plyr__controls { padding: 6px !important; }
+            .plyr__control { padding: 6px !important; }
+            .plyr__control[data-plyr="rewind"],
+            .plyr__control[data-plyr="fast-forward"] { display: none !important; }
+            .plyr__time { font-size: 10px !important; }
+            .plyr__controls > * { margin-left: 2px !important; }
+            .plyr__controls > *:first-child { margin-left: 0 !important; }
+        }
+
+        /* Custom Plyr Selectors */
+        .plyr__audio-selector,
+        .plyr__sub-selector,
+        .plyr__res-selector,
+        .plyr__aspect-selector {
+            position: relative;
+            display: inline-block;
+        }
+
+        .plyr__audio-btn,
+        .plyr__sub-btn,
+        .plyr__res-btn,
+        .plyr__aspect-btn {
+            background: transparent;
+            border: 0;
+            border-radius: 4px;
+            color: #dbdbdb;
+            cursor: pointer;
+            padding: 7px;
+            transition: background 0.3s ease, color 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+        }
+
+        .plyr__audio-btn:hover,
+        .plyr__sub-btn:hover,
+        .plyr__res-btn:hover,
+        .plyr__aspect-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        .plyr__audio-btn svg,
+        .plyr__sub-btn svg,
+        .plyr__res-btn svg,
+        .plyr__aspect-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        .plyr__audio-dropdown,
+        .plyr__sub-dropdown,
+        .plyr__res-dropdown,
+        .plyr__aspect-dropdown {
+            position: absolute;
+            bottom: 45px;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            background: rgba(13, 19, 31, 0.96);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--ds-border);
+            border-radius: 10px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+            width: 240px;
+            max-height: 260px;
+            overflow-y: auto;
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .plyr__aspect-dropdown { width: 180px; }
+
+        .plyr__audio-dropdown.show,
+        .plyr__sub-dropdown.show,
+        .plyr__res-dropdown.show,
+        .plyr__aspect-dropdown.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .plyr__audio-option,
+        .plyr__sub-option,
+        .plyr__res-option,
+        .plyr__aspect-option {
+            display: block;
+            width: 100%;
+            padding: 10px 14px;
+            background: transparent;
+            border: 0;
+            color: #cbd5e1;
+            font-family: inherit;
+            font-size: 12px;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.2s ease, color 0.2s ease;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            white-space: normal;
+            word-break: break-word;
+        }
+
+        .plyr__audio-option:last-child,
+        .plyr__sub-option:last-child,
+        .plyr__res-option:last-child,
+        .plyr__aspect-option:last-child {
+            border-bottom: 0;
+        }
+
+        .plyr__audio-option:hover,
+        .plyr__sub-option:hover,
+        .plyr__res-option:hover,
+        .plyr__aspect-option:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+        }
+
+        .plyr__audio-option.active,
+        .plyr__sub-option.active,
+        .plyr__res-option.active,
+        .plyr__aspect-option.active {
+            background: rgba(14, 165, 233, 0.16);
+            color: var(--ds-accent-bright);
+            font-weight: 600;
+        }
+
+        .plyr__sub-option.custom-sub {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .plyr__sub-delete {
+            background: transparent;
+            border: none;
+            color: #64748b;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 2px 5px;
+            margin-left: 6px;
+            line-height: 1;
+            border-radius: 4px;
+        }
+
+        .plyr__sub-delete:hover {
+            color: #f87171;
+            background: rgba(248, 113, 113, 0.15);
+        }
+
+        .plyr__sub-upload-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: calc(100% - 16px);
+            margin: 8px;
+            padding: 8px 10px;
+            background: rgba(14, 165, 233, 0.1);
+            border: 1px dashed rgba(14, 165, 233, 0.4);
+            border-radius: 6px;
+            color: var(--ds-accent-bright);
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .plyr__sub-upload-btn:hover {
+            background: rgba(14, 165, 233, 0.22);
+            border-color: var(--ds-accent-bright);
+            color: #fff;
+        }
+
+        .plyr__sub-upload-btn svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+        }
+
+        .plyr__sub-sync-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 10px;
+            background: rgba(0, 0, 0, 0.4);
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .plyr__sub-sync-btns {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .plyr__sub-sync-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            border-radius: 4px;
+            color: #e2e8f0;
+            font-size: 10px;
+            font-family: inherit;
+            padding: 3px 6px;
+            cursor: pointer;
+        }
+
+        .plyr__sub-sync-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+        }
+
+        .plyr__sub-sync-val {
+            font-family: monospace;
+            font-size: 11px;
+            color: var(--ds-accent-bright);
+            min-width: 36px;
+            text-align: center;
+        }
+
+        .sub-toast {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(13, 19, 31, 0.92);
+            border: 1px solid var(--ds-border);
+            border-left: 3px solid var(--ds-accent);
+            color: #fff;
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            z-index: 60;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .sub-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(4px);
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="brand-badge">
+            <img class="brand-logo" src="/assets/ds-logo.jpg" alt="DeepStream">
+            <span class="brand-name">DEEPSTREAM</span>
+        </div>
+    </header>
+
+    <div class="player-wrapper">
+        <div class="player-resizable-wrapper">
+            <div class="player-container">
+                <video src="{{file_url}}" class="player" crossorigin="anonymous" playsinline preload="auto"></video>
+            </div>
+            <div class="resize-handle handle-n"></div>
+            <div class="resize-handle handle-s"></div>
+            <div class="resize-handle handle-e"></div>
+            <div class="resize-handle handle-w"></div>
+            <div class="resize-handle handle-nw"></div>
+            <div class="resize-handle handle-ne"></div>
+            <div class="resize-handle handle-sw"></div>
+            <div class="resize-handle handle-se"></div>
+        </div>
+    </div>
+
+    <div class="below-player">
+        <div class="media-title-row">
+            <h1 class="file-name" title="{{file_name}}">{{file_name}}</h1>
+            <span class="file-size-pill">{{file_size}}</span>
+        </div>
+        <div class="action-row">
+            <a class="action-btn primary" id="dl-btn" href="{{download_url}}" download>
+                <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+                Download
+            </a>
+            <button class="action-btn" id="copy-btn" onclick="copyLink()">
+                <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                Copy Link
+            </button>
+            <button class="action-btn" id="cast-btn" onclick="toggleCast()">
+                <svg viewBox="0 0 24 24"><path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.92-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+                <span id="cast-btn-text">Cast to Device</span>
+            </button>
+            <button class="action-btn" id="reset-size-btn" onclick="resetPlayerSize()" style="display: none;">
+                <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+                Reset Size
+            </button>
+        </div>
+    </div>
+
+    <footer>Powered by <span>DeepStream</span></footer>
+
+    <script src="https://cdn.plyr.io/3.8.4/plyr.polyfilled.js"></script>
+    <script type="module" src="/assets/stream-engine.js?v=1"></script>
+    <script>
+        const STREAM_URL = {{file_url | tojson}};
+        const FILE_NAME = {{file_name | tojson}};
+        const CAST_RECEIVER_APP_ID = '';
+
+        function getStreamIdAndHash() {
+            const u = new URL(STREAM_URL, window.location.origin);
+            const segs = u.pathname.split('/').filter(Boolean);
+            const id = segs[0] || '';
+            const hash = u.searchParams.get('hash') || '';
+            return { u, id, hash };
+        }
+
+        function buildEndpointUrl(prefix, extraParams = {}) {
+            const { u, id, hash } = getStreamIdAndHash();
+            const target = new URL(u.origin);
+            target.pathname = prefix + '/' + id;
+            if (hash) target.searchParams.set('hash', hash);
+            for (const [k, v] of Object.entries(extraParams)) {
+                if (v !== null && v !== undefined && v !== '') {
+                    target.searchParams.set(k, String(v));
+                }
+            }
+            return target.toString();
+        }
+
+        // ── state ──────────────────────────────────────────────────────────────
+        let player;
+        let fetchedTracks    = null;
+        let fetchedSubtitles = null;
+        let activeSubtitleIdx = null;
+        let activeBitmapSubIdx = null;
+        let fetchedResolutions = null;
+        let activeResolution = 0;
+        let shouldTranscodeDefault = false;
+        const filteredAudioSelection = new URL(STREAM_URL, window.location.origin).searchParams.has('auds');
+        let directMediaEl = null;
+        let directMediaStreams = [];
+        let directMediaStarting = null;
+        let directSelectionInProgress = false;
+        let directSubtitleMode = false;
+        let directFailureHandling = false;
+        let nativeFailureHandling = false;
+        let compatibilityTranscodeActive = false;
+        let lastDirectSyncCheck = 0;
+        let userRequestedMute = false;
+
+        let activeAudio     = null;
+        let activeTrackIdx  = null;
+        let startVideoTime  = 0;
+        let seekDebounce    = null;
+        let audioLoading    = false;
+        let audioLoadAttempts = 0;
+        let audioStallWatchdog = null;
+        let videoWasPlaying = false;
+        let isReloadingSource = false;
+
+        let audioCtx       = null;
+        let vidGainNode    = null;
+        let useFallbackMute = false;
+
+        function buildAudioUrl(streamIndex, videoTime) {
+            return buildEndpointUrl('/audio/' + streamIndex, { ss: videoTime.toFixed(3) });
+        }
+
+        function buildSubtitleUrl(streamIndex, ss) {
+            const params = {};
+            if (ss && ss > 0) params.ss = Number(ss).toFixed(3);
+            return buildEndpointUrl('/subs/' + streamIndex, params);
+        }
+
+        function buildTranscodeUrl(videoTime, height, subtitleIndex, audioIndex) {
+            return buildEndpointUrl('/transcode/' + (height || 0), {
+                ss: Number(videoTime || 0).toFixed(3),
+                sub: subtitleIndex,
+                audio: audioIndex,
+            });
+        }
+
+        const LANG_MAP = {
+            eng:'English',en:'English', hin:'Hindi',hi:'Hindi',
+            tam:'Tamil',ta:'Tamil', tel:'Telugu',te:'Telugu',
+            mal:'Malayalam',ml:'Malayalam', kan:'Kannada',kn:'Kannada',
+            ben:'Bengali',bn:'Bengali', pan:'Punjabi',pa:'Punjabi',
+            guj:'Gujarati',gu:'Gujarati', mar:'Marathi',mr:'Marathi',
+            fre:'French',fra:'French',fr:'French', spa:'Spanish',es:'Spanish',
+            ger:'German',deu:'German',de:'German', rus:'Russian',ru:'Russian',
+            chi:'Chinese',zho:'Chinese',zh:'Chinese', jpn:'Japanese',ja:'Japanese',
+            kor:'Korean',ko:'Korean', ara:'Arabic',ar:'Arabic',
+            por:'Portuguese',pt:'Portuguese', ita:'Italian',it:'Italian',
+            tur:'Turkish',tr:'Turkish', dut:'Dutch',nld:'Dutch',nl:'Dutch'
+        };
+
+        const UNSET_LANG_TAGS = new Set(['', 'und', 'und ', 'unknown', 'none', 'null']);
+
+        function getTrackLanguageName(track) {
+            const meta = track.tags || {};
+            const raw = (meta.language || meta.LANGUAGE || meta.Language || '')
+                .toLowerCase().replace(/\x00/g, '').trim();
+            if (!raw || UNSET_LANG_TAGS.has(raw)) return null;
+            return LANG_MAP[raw] || null;
+        }
+
+        function trackLabel(track, idx) {
+            const name = getTrackLanguageName(track);
+            let label = '';
+            if (name) {
+                label = name;
+            } else {
+                label = idx === 0 ? 'Default (Embedded)' : `Track ${idx + 1}`;
+                const meta = track.tags || {};
+                const title = (meta.title || meta.TITLE || meta.Title || '').trim();
+                const handler = (meta.handler_name || '').replace(/\x00/g, '').trim();
+                if (title) {
+                    label += ` \u2014 ${title}`;
+                } else if (handler && !['sound','audio','track'].some(w => handler.toLowerCase().includes(w))) {
+                    label += ` \u2014 ${handler}`;
+                }
+            }
+            const codec = String(track.codec_name || '').toLowerCase().trim();
+            if (codec && !label.toLowerCase().endsWith(`(${codec})`)) {
+                label += ` (${codec})`;
+            }
+            if (idx === 0) label += ' \u00b7 Default';
+            return label;
+        }
+
+        function currentMediaElement() {
+            return document.querySelector('.player-container video')
+                || document.querySelector('.player-container audio')
+                || document.querySelector('.player');
+        }
+
+        function showPlaybackToast(message) {
+            const root = document.querySelector('.plyr') || document.querySelector('.player-container');
+            if (!root) return;
+            let toast = root.querySelector('.sub-toast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.className = 'sub-toast';
+                root.appendChild(toast);
+            }
+            toast.textContent = message;
+            toast.classList.add('show');
+            clearTimeout(toast.__hideTimer);
+            toast.__hideTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+        }
+
+        function directStreamType(stream) {
+            const raw = stream && (
+                stream.mediaType ?? stream.codec_type ?? stream.type
+                ?? (stream.codecparProxy && stream.codecparProxy.codecType)
+            );
+            if (raw === 1) return 'audio';
+            if (raw === 3) return 'subtitle';
+            const text = String(raw || '').toLowerCase();
+            if (text.includes('audio')) return 'audio';
+            if (text.includes('subtitle')) return 'subtitle';
+            return text;
+        }
+
+        function directStreamsFor(kind) {
+            return (directMediaStreams || []).filter(stream => directStreamType(stream) === kind);
+        }
+
+        function sameTrackIndex(left, right) {
+            if (String(left) === String(right)) return true;
+            const l = Number(left), r = Number(right);
+            return Number.isFinite(l) && Number.isFinite(r) && l === r;
+        }
+
+        function audioTrackNeedsServerFallback(streamIndex) {
+            const track = Array.isArray(fetchedTracks)
+                ? fetchedTracks.find(item => sameTrackIndex(item.index, streamIndex))
+                : null;
+            const codec = String(track && track.codec_name || '').toLowerCase();
+            return new Set(['ac3', 'eac3', 'dts', 'truehd', 'mlp', 'wma', 'wmav1', 'wmav2', 'wmapro']).has(codec);
+        }
+
+        function findDirectStream(kind, apiIndex) {
+            const streams = directStreamsFor(kind);
+            let match = streams.find(stream =>
+                sameTrackIndex(stream.index, apiIndex) || sameTrackIndex(stream.id, apiIndex)
+            );
+            if (match) return match;
+            const apiTracks = kind === 'audio' ? fetchedTracks : fetchedSubtitles;
+            const ordinal = Array.isArray(apiTracks)
+                ? apiTracks.findIndex(track => sameTrackIndex(track.index, apiIndex))
+                : -1;
+            if (ordinal >= 0 && streams[ordinal]) return streams[ordinal];
+            return streams.length === 1 ? streams[0] : null;
+        }
+
+        function withTimeout(promise, timeoutMs, label) {
+            return Promise.race([
+                promise,
+                new Promise((_, reject) => setTimeout(() => reject(new Error(label || 'Operation timed out')), timeoutMs)),
+            ]);
+        }
+
+        async function waitForDirectEngine() {
+            for (let attempt = 0; attempt < 40 && !window.DeepStreamDirectMediaReady; attempt += 1) {
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            if (!window.DeepStreamDirectMediaReady) return false;
+            try {
+                return Boolean(await withTimeout(window.DeepStreamDirectMediaReady, 20000, 'Decoder load timed out'));
+            } catch (error) {
+                console.warn('[StreamEngine] Engine unavailable:', error);
+                return false;
+            }
+        }
+
+        function plyrOptions() {
+            const controls = [
+                'play-large','rewind','play','fast-forward',
+                'progress','current-time','duration','mute','volume',
+                'settings','pip','airplay'
+            ];
+            if (document.getElementById('dl-btn')) controls.push('download');
+            controls.push('fullscreen');
+            return {
+                controls,
+                settings: ['captions','speed','loop'],
+                speed: { selected:1, options:[0.25,0.5,0.75,1,1.25,1.5,1.75,2] },
+                seekTime: 10,
+                tooltips: { controls:true, seek:true },
+                keyboard: { focused:true, global:true },
+                invertTime: false,
+                toggleInvert: false,
+                fullscreen: { enabled:true, fallback:true, iosNative:true },
+                storage: { enabled:true, key:'plyr' }
+            };
+        }
+
+        function initializePlyr(target) {
+            const instance = new Plyr(target, plyrOptions());
+            instance.on('ready', () => {
+                tryInsertSelector();
+                tryInsertSubtitleSelector();
+                tryInsertResolutionSelector();
+                tryInsertAspectSelector();
+                const media = instance.media || instance.video || currentMediaElement();
+                if (media) attachVideoListeners(media);
+                if (typeof setupSubtitleDragAndDrop === 'function') setupSubtitleDragAndDrop();
+                document.dispatchEvent(new CustomEvent('deepstream-player-ready', { detail: { media, player: instance } }));
+            });
+            return instance;
+        }
+
+        function capturePlaybackState() {
+            const media = currentMediaElement();
+            const volume = player && Number.isFinite(player.volume) ? player.volume : (media && Number.isFinite(media.volume) ? media.volume : 1);
+            const muted = player ? Boolean(player.muted) : Boolean(media && media.muted);
+            const rate = player && Number.isFinite(player.speed) ? player.speed : (media && Number.isFinite(media.playbackRate) ? media.playbackRate : 1);
+            return {
+                time: player && Number.isFinite(player.currentTime) ? player.currentTime : (media && Number.isFinite(media.currentTime) ? media.currentTime : 0),
+                playing: player ? Boolean(player.playing) : Boolean(media && !media.paused),
+                volume,
+                muted: useFallbackMute ? userRequestedMute : muted,
+                rate,
+            };
+        }
+
+        function applyPlaybackState(media, state) {
+            if (!media || !state) return;
+            try { media.volume = state.volume; } catch (_) {}
+            try { media.muted = state.muted; } catch (_) {}
+            try { media.playbackRate = state.rate; } catch (_) {}
+            try { if (state.time > 0) media.currentTime = state.time; } catch (_) {}
+            if (player) {
+                try { player.volume = state.volume; } catch (_) {}
+                try { player.muted = state.muted; } catch (_) {}
+                try { player.speed = state.rate; } catch (_) {}
+            }
+        }
+
+        async function restoreNativeMedia(state) {
+            const media = currentMediaElement();
+            if (!media) return null;
+            const session = directMediaEl;
+            directMediaEl = null;
+            directMediaStreams = [];
+            directSubtitleMode = false;
+            if (session) {
+                session.setVolume(0, true);
+                try { await session.pause(); } catch (_) {}
+                await session.destroy();
+            }
+            restoreVideoAudio(media);
+            applyPlaybackState(media, state);
+            if (state && state.playing && player) player.play().catch(() => {});
+            return media;
+        }
+
+        async function selectDirectAudioTrack(streamIndex) {
+            if (!directMediaEl) return false;
+            const stream = findDirectStream('audio', streamIndex);
+            if (!stream) throw new Error('Selected audio stream was not found');
+            const media = currentMediaElement();
+            const playhead = media && Number.isFinite(media.currentTime) ? media.currentTime : 0;
+            const wasPlaying = media ? !media.paused : false;
+            const direct = directMediaEl;
+            const previousId = typeof direct.player.getSelectedAudioStreamId === 'function'
+                ? direct.player.getSelectedAudioStreamId() : null;
+            if (wasPlaying) media.pause();
+            direct.setVolume(0, true);
+            try {
+                try {
+                    await direct.selectAudio(stream.id, playhead);
+                } catch (firstError) {
+                    await new Promise(r => setTimeout(r, 400));
+                    await direct.selectAudio(stream.id, playhead);
+                }
+                const ordinal = Array.isArray(fetchedTracks)
+                    ? fetchedTracks.findIndex(track => sameTrackIndex(track.index, streamIndex)) : -1;
+                activeTrackIdx = ordinal === 0 ? null : streamIndex;
+                direct.setVolume(player ? player.volume : 1, userRequestedMute);
+            } catch (error) {
+                if (previousId !== null && Number(previousId) !== Number(stream.id)) {
+                    try {
+                        await direct.selectAudio(previousId, playhead);
+                        if (wasPlaying) {
+                            direct.unlockAudio();
+                            await direct.play(playhead).catch(() => {});
+                            if (media.paused) media.play().catch(() => {});
+                            direct.setVolume(player ? player.volume : 1, userRequestedMute);
+                        }
+                    } catch (_) {}
+                }
+                throw error;
+            }
+            if (wasPlaying) {
+                direct.unlockAudio();
+                try { await direct.play(playhead); } catch (_) {}
+                if (media.paused) media.play().catch(() => {});
+            }
+            updateAudioSelectorUI();
+            return true;
+        }
+
+        async function selectDirectSubtitleTrack(streamIndex) {
+            if (!directMediaEl) return false;
+            const media = currentMediaElement();
+            const playhead = media && Number.isFinite(media.currentTime) ? media.currentTime : 0;
+            if (streamIndex === null) {
+                await directMediaEl.selectSubtitle(-1, playhead);
+                directSubtitleMode = false;
+                return true;
+            }
+            const stream = findDirectStream('subtitle', streamIndex);
+            if (!stream) throw new Error('Selected subtitle stream was not found');
+            await directMediaEl.selectSubtitle(stream.id, playhead);
+            directMediaEl.setSubtitleDelaySeconds(-subtitleSyncOffset);
+            directSubtitleMode = true;
+            stopSubs();
+            return true;
+        }
+
+        async function bootDirectMedia() {
+            if (directMediaEl) return true;
+            if (!await waitForDirectEngine()) return false;
+            const current = currentMediaElement();
+            if (!current) return false;
+            const state = capturePlaybackState();
+            userRequestedMute = state.muted;
+            try {
+                if (activeAudio) destroyAudio();
+                const plyrRoot = current.closest ? current.closest('.plyr') : null;
+                const overlayParent = (plyrRoot && (plyrRoot.querySelector('.plyr__video-wrapper') || plyrRoot))
+                    || document.querySelector('.player-container');
+                if (!overlayParent || !window.createDeepStreamDirectMediaSession) {
+                    throw new Error('Compatibility decoder is unavailable');
+                }
+                const session = await window.createDeepStreamDirectMediaSession(current, overlayParent);
+                session.onerror = error => {
+                    if (!directMediaStarting && !directSelectionInProgress) {
+                        void handleDirectMediaRuntimeError(error);
+                    }
+                };
+                directMediaEl = session;
+                const ready = await withTimeout(session.load(STREAM_URL), 30000, 'Decoder init timed out');
+                if (!ready) throw new Error('Compatibility decoder could not open this file');
+                directMediaStreams = session.getDirectStreams();
+                session.setVolume(state.volume, state.muted);
+                session.setPlaybackRate(state.rate);
+                await session.seek(state.time);
+                showPlaybackToast('Track switched');
+                return true;
+            } catch (error) {
+                console.warn('[StreamEngine] Direct playback failed:', error);
+                showPlaybackToast('Direct decoding unavailable; using compatibility audio');
+                await restoreNativeMedia(state);
+                return false;
+            }
+        }
+
+        async function ensureDirectMedia(audioIndex, subtitleIndex) {
+            if (!directMediaEl) {
+                if (!directMediaStarting) {
+                    directMediaStarting = bootDirectMedia().finally(() => { directMediaStarting = null; });
+                }
+                if (!await directMediaStarting) return false;
+            }
+            directSelectionInProgress = true;
+            const mediaBefore = currentMediaElement();
+            const wasPlayingBefore = mediaBefore ? !mediaBefore.paused : false;
+            try {
+                if (audioIndex !== undefined && audioIndex !== null) await selectDirectAudioTrack(audioIndex);
+                if (subtitleIndex !== undefined) await selectDirectSubtitleTrack(subtitleIndex);
+                const media = currentMediaElement();
+                if (wasPlayingBefore && media && media.paused && directMediaEl) {
+                    const session = directMediaEl;
+                    session.unlockAudio();
+                    await session.play(media.currentTime);
+                    if (directMediaEl === session && !media.paused) silenceVideo(media);
+                }
+                return true;
+            } catch (error) {
+                console.warn('[StreamEngine] Direct track selection failed:', error);
+                return false;
+            } finally {
+                directSelectionInProgress = false;
+            }
+        }
+
+        async function handleDirectMediaRuntimeError(error) {
+            if (directFailureHandling || !directMediaEl) return;
+            directFailureHandling = true;
+            const state = capturePlaybackState();
+            const fallbackTrack = activeTrackIdx !== null
+                ? activeTrackIdx
+                : ((shouldTranscodeDefault || filteredAudioSelection) && fetchedTracks && fetchedTracks[0] ? fetchedTracks[0].index : null);
+            try {
+                await restoreNativeMedia(state);
+                if (fallbackTrack !== null) switchToTranscodedTrack(fallbackTrack);
+                if (activeSubtitleIdx !== null && activeBitmapSubIdx === null) startManualSubtitle(activeSubtitleIdx);
+            } finally {
+                directFailureHandling = false;
+            }
+        }
+
+        async function handleNativeMediaError(media, error) {
+            if (nativeFailureHandling || directMediaEl || compatibilityTranscodeActive) return;
+            nativeFailureHandling = true;
+            const firstTrack = fetchedTracks && fetchedTracks[0] ? fetchedTracks[0] : null;
+            try {
+                showPlaybackToast('Using server compatibility transcoding');
+                forceCompatibilityVideoTranscode(
+                    media && Number.isFinite(media.currentTime) ? media.currentTime : 0,
+                    firstTrack ? firstTrack.index : null,
+                );
+            } finally {
+                nativeFailureHandling = false;
+            }
+        }
+
+        function updateAudioSelectorUI() {
+            const dropdown = document.querySelector('.plyr__audio-dropdown');
+            if (!dropdown) return;
+            dropdown.querySelectorAll('.plyr__audio-option').forEach((option, ordinal) => {
+                const active = activeTrackIdx === null ? ordinal === 0 : sameTrackIndex(option.dataset.trackIndex, activeTrackIdx);
+                option.classList.toggle('active', active);
+            });
+        }
+
+        function primeDirectAudioGesture() {
+            const media = currentMediaElement();
+            if (media) initAudioContext(media);
+            if (window.unlockDeepStreamDirectAudio) window.unlockDeepStreamDirectAudio();
+            if (directMediaEl) directMediaEl.unlockAudio();
+        }
+
+        function selectedAudioIndexForServer() {
+            if (activeTrackIdx !== null) return activeTrackIdx;
+            if ((filteredAudioSelection || shouldTranscodeDefault) && fetchedTracks && fetchedTracks[0]) {
+                return fetchedTracks[0].index;
+            }
+            return null;
+        }
+
+        // ── Web Audio API helpers ──────────────────────────────────────────────
+        function initAudioContext(vid) {
+            const currentVid = vid || document.querySelector('.player');
+            if (!currentVid) return;
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) {
+                useFallbackMute = true;
+                if (activeTrackIdx !== null) currentVid.muted = true;
+                return;
+            }
+            if (!audioCtx) {
+                try { audioCtx = new AC(); } catch (_) {}
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            if (currentVid.__audioConnected) {
+                if (vidGainNode) vidGainNode.gain.value = (activeTrackIdx !== null) ? 0 : 1;
+                return;
+            }
+            currentVid.__audioConnected = true;
+            try {
+                const src = audioCtx.createMediaElementSource(currentVid);
+                if (!vidGainNode) {
+                    vidGainNode = audioCtx.createGain();
+                    vidGainNode.connect(audioCtx.destination);
+                }
+                vidGainNode.gain.value = (activeTrackIdx !== null) ? 0 : 1;
+                src.connect(vidGainNode);
+                useFallbackMute = false;
+            } catch (_) {
+                useFallbackMute = true;
+                if (activeTrackIdx !== null) currentVid.muted = true;
+            }
+        }
+
+        function silenceVideo(vid) {
+            if (!useFallbackMute) userRequestedMute = player ? Boolean(player.muted) : Boolean(vid && vid.muted);
+            if (vidGainNode) {
+                vidGainNode.gain.cancelScheduledValues(audioCtx.currentTime);
+                vidGainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+                useFallbackMute = false;
+            } else {
+                useFallbackMute = true;
+                vid.muted = true;
+            }
+        }
+
+        function restoreVideoAudio(vid) {
+            if (vidGainNode) {
+                vidGainNode.gain.cancelScheduledValues(audioCtx.currentTime);
+                vidGainNode.gain.setValueAtTime(1, audioCtx.currentTime);
+                useFallbackMute = false;
+            } else {
+                useFallbackMute = false;
+                if (vid) vid.muted = userRequestedMute;
+                if (player) player.muted = userRequestedMute;
+            }
+        }
+
+        // ── audio engine ───────────────────────────────────────────────────────
+        function destroyAudio() {
+            if (!activeAudio) return;
+            if (audioStallWatchdog) { clearInterval(audioStallWatchdog); audioStallWatchdog = null; }
+            audioLoadAttempts = 0;
+            activeAudio.oncanplay = null;
+            activeAudio.onerror = null;
+            activeAudio.muted = true;
+            activeAudio.volume = 0;
+            activeAudio.pause();
+            activeAudio.src = '';
+            activeAudio.load();
+            activeAudio.remove();
+            activeAudio = null;
+            activeTrackIdx = null;
+            audioLoading = false;
+            videoWasPlaying = false;
+        }
+
+        function attachVideoListeners(vid) {
+            if (!vid || vid.__eventsAttached) return;
+            vid.__eventsAttached = true;
+
+            vid.addEventListener('play', () => {
+                if (window.unlockDeepStreamDirectAudio) window.unlockDeepStreamDirectAudio();
+                initAudioContext(vid);
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                if (directMediaEl) {
+                    const session = directMediaEl;
+                    session.unlockAudio();
+                    session.setVolume(player ? player.volume : vid.volume, userRequestedMute);
+                    session.setPlaybackRate(vid.playbackRate);
+                    session.play(vid.currentTime).then(() => {
+                        if (directMediaEl === session && !vid.paused) silenceVideo(vid);
+                    }).catch(error => handleDirectMediaRuntimeError(error));
+                    return;
+                }
+                if (activeTrackIdx === null || !activeAudio) return;
+                if (audioLoading) {
+                    videoWasPlaying = true;
+                    vid.pause();
+                } else {
+                    activeAudio.play().catch(() => {});
+                }
+            });
+            vid.addEventListener('pause', () => {
+                if (directMediaEl) directMediaEl.pause().catch(() => {});
+                if (activeAudio && !audioLoading) activeAudio.pause();
+            });
+            vid.addEventListener('timeupdate', () => {
+                updateActiveCaption();
+                if (directMediaEl && Date.now() - lastDirectSyncCheck > 3000) {
+                    lastDirectSyncCheck = Date.now();
+                    if (Math.abs(vid.currentTime - directMediaEl.currentTime) > 1.5) {
+                        const session = directMediaEl;
+                        const seekTime = vid.currentTime;
+                        session.seek(seekTime).then(() => {
+                            if (directMediaEl === session && !vid.paused) {
+                                session.unlockAudio();
+                                return session.play(seekTime);
+                            }
+                        }).catch(error => handleDirectMediaRuntimeError(error));
+                    }
+                }
+            });
+            vid.addEventListener('seeked', () => {
+                updateActiveCaption();
+                refreshSubtitleForSeek();
+                if (directMediaEl) {
+                    const session = directMediaEl;
+                    const seekTime = vid.currentTime;
+                    session.seek(seekTime).then(() => {
+                        if (directMediaEl === session && !vid.paused) {
+                            session.unlockAudio();
+                            return session.play(seekTime);
+                        }
+                    }).catch(error => handleDirectMediaRuntimeError(error));
+                }
+            });
+            vid.addEventListener('seeking', () => {
+                updateActiveCaption();
+                if (isReloadingSource) return;
+                if (!directMediaEl && activeTrackIdx === null && activeResolution === 0) return;
+                if (!vid.paused) videoWasPlaying = true;
+                clearTimeout(seekDebounce);
+                seekDebounce = setTimeout(() => {
+                    const videoTime = vid.currentTime;
+                    if (activeResolution > 0) reloadTranscodeStream(videoTime);
+                    if (activeTrackIdx !== null && activeAudio) reloadAudio(videoTime);
+                }, 250);
+            });
+            vid.addEventListener('waiting', () => {
+                if (directMediaEl) directMediaEl.pause().catch(() => {});
+                if (activeAudio) activeAudio.pause();
+            });
+            vid.addEventListener('playing', () => {
+                if (directMediaEl) {
+                    const session = directMediaEl;
+                    const drift = vid.currentTime - directMediaEl.currentTime;
+                    const sync = Math.abs(drift) > 1.25 ? session.seek(vid.currentTime) : Promise.resolve();
+                    session.unlockAudio();
+                    sync.then(() => directMediaEl === session && session.play(vid.currentTime))
+                        .catch(error => handleDirectMediaRuntimeError(error));
+                    return;
+                }
+                if (activeTrackIdx === null || !activeAudio) return;
+                if (audioLoading) {
+                    vid.pause();
+                    videoWasPlaying = true;
+                } else {
+                    const drift = vid.currentTime - (startVideoTime + activeAudio.currentTime);
+                    if (Math.abs(drift) > 2.0) reloadAudio(vid.currentTime);
+                    else activeAudio.play().catch(() => {});
+                }
+            });
+            vid.addEventListener('ratechange', () => {
+                if (directMediaEl) directMediaEl.setPlaybackRate(vid.playbackRate);
+                if (activeAudio) activeAudio.playbackRate = vid.playbackRate;
+            });
+            vid.addEventListener('volumechange', () => {
+                if (!useFallbackMute) userRequestedMute = player ? Boolean(player.muted) : Boolean(vid.muted);
+                if (directMediaEl) directMediaEl.setVolume(player ? player.volume : vid.volume, userRequestedMute);
+                if (!activeAudio || activeTrackIdx === null) return;
+                activeAudio.volume = player ? player.volume : vid.volume;
+                if (!useFallbackMute) activeAudio.muted = player ? player.muted : vid.muted;
+            });
+        }
+
+        function reloadAudio(videoTime) {
+            if (activeTrackIdx === null) return;
+            const vid = document.querySelector('.player');
+            if (!vid) return;
+            if (audioStallWatchdog) { clearInterval(audioStallWatchdog); audioStallWatchdog = null; }
+            audioLoading = true;
+            const shouldResume = videoWasPlaying || !vid.paused;
+            if (!vid.paused) {
+                videoWasPlaying = true;
+                vid.pause();
+            }
+            activeAudio.oncanplay = null;
+            activeAudio.onerror = null;
+            activeAudio.pause();
+
+            startVideoTime = videoTime;
+            activeAudio.volume = player ? player.volume : vid.volume;
+            activeAudio.muted = userRequestedMute;
+            activeAudio.playbackRate = vid.playbackRate;
+
+            activeAudio.onerror = () => {
+                if (audioLoadAttempts < 1) {
+                    audioLoadAttempts += 1;
+                    const retryAudio = activeAudio;
+                    setTimeout(() => {
+                        if (activeAudio === retryAudio && activeTrackIdx !== null) {
+                            showPlaybackToast('Retrying the selected audio\u2026');
+                            reloadAudio(vid.currentTime);
+                        }
+                    }, 600);
+                    return;
+                }
+                const failedTrack = activeTrackIdx;
+                audioLoading = false;
+                destroyAudio();
+                restoreVideoAudio(vid);
+                updateAudioSelectorUI();
+                showPlaybackToast('Audio fallback failed; restored the default track');
+                if ((shouldTranscodeDefault || filteredAudioSelection) && failedTrack !== null) {
+                    forceCompatibilityVideoTranscode(vid.currentTime, failedTrack);
+                }
+            };
+
+            activeAudio.oncanplay = () => {
+                if (activeTrackIdx === null) return;
+                audioLoading = false;
+                audioLoadAttempts = 0;
+                if (audioStallWatchdog) { clearInterval(audioStallWatchdog); audioStallWatchdog = null; }
+                startVideoTime = vid.currentTime;
+                if (videoWasPlaying || !vid.paused) {
+                    videoWasPlaying = false;
+                    activeAudio.play().then(() => { vid.play().catch(() => {}); }).catch(() => { vid.pause(); });
+                } else {
+                    activeAudio.pause();
+                }
+            };
+
+            activeAudio.preload = 'auto';
+            activeAudio.src = buildAudioUrl(activeTrackIdx, videoTime);
+            activeAudio.load();
+
+            if (shouldResume) {
+                const requestedAudio = activeAudio;
+                requestedAudio.play().then(() => {
+                    if (activeAudio === requestedAudio && vid.paused) vid.play().catch(() => {});
+                }).catch(() => {});
+            }
+
+            let staleTicks = 0;
+            audioStallWatchdog = setInterval(() => {
+                const el = activeAudio;
+                if (!el || el.readyState >= 3 || el.currentTime > 0.05) {
+                    clearInterval(audioStallWatchdog);
+                    audioStallWatchdog = null;
+                    return;
+                }
+                staleTicks += 1;
+                if (staleTicks >= 24) {
+                    clearInterval(audioStallWatchdog);
+                    audioStallWatchdog = null;
+                    if (audioLoadAttempts < 1) {
+                        audioLoadAttempts += 1;
+                        reloadAudio(vid.currentTime);
+                    } else if (typeof el.onerror === 'function') {
+                        el.onerror(new Event('error'));
+                    }
+                }
+            }, 500);
+        }
+
+        function switchToTranscodedTrack(streamIndex) {
+            const vid = currentMediaElement();
+            if (!vid) return;
+            if (directMediaEl) {
+                const session = directMediaEl;
+                directMediaEl = null;
+                directMediaStreams = [];
+                const hadDirectSubtitle = directSubtitleMode;
+                directSubtitleMode = false;
+                session.setVolume(0, true);
+                session.pause().catch(() => {});
+                void session.destroy();
+                if (hadDirectSubtitle && activeSubtitleIdx !== null) startManualSubtitle(activeSubtitleIdx);
+            }
+            userRequestedMute = useFallbackMute ? userRequestedMute : (player ? Boolean(player.muted) : Boolean(vid.muted));
+            initAudioContext(vid);
+            destroyAudio();
+            activeTrackIdx = streamIndex;
+            silenceVideo(vid);
+            activeAudio = document.createElement('audio');
+            activeAudio.style.display = 'none';
+            activeAudio.preload = 'auto';
+            document.body.appendChild(activeAudio);
+            attachVideoListeners(vid);
+            videoWasPlaying = !vid.paused;
+            reloadAudio(vid.currentTime);
+        }
+
+        async function switchToTrack(streamIndex) {
+            if (audioTrackNeedsServerFallback(streamIndex)) {
+                showPlaybackToast('Preparing compatible audio\u2026');
+                switchToTranscodedTrack(streamIndex);
+                return;
+            }
+            if (activeResolution === 0 && activeBitmapSubIdx === null) {
+                showPlaybackToast('Switching audio track\u2026');
+                if (await ensureDirectMedia(streamIndex, activeSubtitleIdx)) {
+                    showPlaybackToast('Audio track changed without transcoding');
+                    return;
+                }
+            }
+            showPlaybackToast('Using transcoded audio for this track');
+            switchToTranscodedTrack(streamIndex);
+        }
+
+        async function switchToDefault() {
+            if (directMediaEl && activeSubtitleIdx === null && !shouldTranscodeDefault && !filteredAudioSelection) {
+                activeTrackIdx = null;
+                await restoreNativeMedia(capturePlaybackState());
+                updateAudioSelectorUI();
+                showPlaybackToast('Default audio track active');
+                return;
+            }
+            if (directMediaEl && fetchedTracks && fetchedTracks[0]) {
+                try {
+                    await selectDirectAudioTrack(fetchedTracks[0].index);
+                    activeTrackIdx = null;
+                    updateAudioSelectorUI();
+                    showPlaybackToast('Default audio track active');
+                    return;
+                } catch (_) {
+                    if (shouldTranscodeDefault || filteredAudioSelection) {
+                        switchToTranscodedTrack(fetchedTracks[0].index);
+                        return;
+                    }
+                }
+            }
+            const vid = currentMediaElement();
+            const resume = videoWasPlaying;
+            activeTrackIdx = null;
+            destroyAudio();
+            restoreVideoAudio(vid);
+            if (resume && vid && vid.paused) vid.play().catch(() => {});
+        }
+
+        // ── Plyr init & track fetch ────────────────────────────────────────────
+        document.addEventListener('DOMContentLoaded', function() {
+            player = initializePlyr('.player');
+            const vid = document.querySelector('.player');
+            if (vid) {
+                userRequestedMute = Boolean(vid.muted);
+                vid.addEventListener('error', function() {
+                    const mediaError = vid.error;
+                    if (mediaError && (mediaError.code === 3 || mediaError.code === 4)) {
+                        void handleNativeMediaError(vid, mediaError);
+                    }
+                });
+            }
+
+            document.addEventListener('keydown', function(e) {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                switch (e.key.toLowerCase()) {
+                    case 'k': case ' ': e.preventDefault(); player.playing ? player.pause() : player.play(); break;
+                    case 'j': e.preventDefault(); player.rewind(); break;
+                    case 'l': e.preventDefault(); player.forward(); break;
+                    case 'm': e.preventDefault(); player.muted = !player.muted; break;
+                    case 'f': e.preventDefault(); player.fullscreen.toggle(); break;
+                    case 'arrowleft':  e.preventDefault(); player.currentTime -= 5; break;
+                    case 'arrowright': e.preventDefault(); player.currentTime += 5; break;
+                    case 'arrowup':    e.preventDefault(); player.volume = Math.min(1, player.volume + 0.05); break;
+                    case 'arrowdown':  e.preventDefault(); player.volume = Math.max(0, player.volume - 0.05); break;
+                    case '0': case '1': case '2': case '3': case '4':
+                    case '5': case '6': case '7': case '8': case '9':
+                        e.preventDefault(); player.currentTime = player.duration * (parseInt(e.key) / 10); break;
+                }
+            });
+
+            const auds = new URL(STREAM_URL, window.location.origin).searchParams.get('auds');
+            fetch(buildEndpointUrl('/api/tracks', auds ? { auds } : {}))
+                .then(r => r.json())
+                .then(tracks => {
+                    if (Array.isArray(tracks) && tracks.length >= 1) {
+                        const subCodecs = ['srt','ass','ssa','vtt','webvtt','subrip','mov_text','tx3g','sup','pgs','sub','vobsub','dvb_subtitle','sami','microdvd','teletext','cc','ttml','arib_caption','xsub'];
+                        const audioTracks = tracks.filter(t => {
+                            const ctype = (t.codec_type || t.type || '').toLowerCase();
+                            const codec = (t.codec_name || '').toLowerCase();
+                            if (ctype === 'audio') return true;
+                            if (ctype === 'subtitle' || ctype === 'subtitles' || subCodecs.includes(codec)) return false;
+                            return true;
+                        });
+                        const subTracks = tracks.filter(t => {
+                            const ctype = (t.codec_type || t.type || '').toLowerCase();
+                            const codec = (t.codec_name || '').toLowerCase();
+                            return ctype === 'subtitle' || ctype === 'subtitles' || subCodecs.includes(codec);
+                        });
+
+                        if (audioTracks.length >= 1) {
+                            fetchedTracks = audioTracks;
+                            const firstTrack = audioTracks[0];
+                            if (firstTrack && firstTrack.codec_name && audioTrackNeedsServerFallback(firstTrack.index)) {
+                                shouldTranscodeDefault = true;
+                            }
+                            tryInsertSelector();
+                            if (shouldTranscodeDefault || filteredAudioSelection) {
+                                switchToTrack(firstTrack.index);
+                            }
+                        }
+                        if (subTracks.length >= 1) {
+                            fetchedSubtitles = subTracks;
+                            attachSubtitleTracks(subTracks);
+                        }
+                        if ((audioTracks.length > 1 || subTracks.length > 0) && window.warmDeepStreamDirectMedia) {
+                            void window.warmDeepStreamDirectMedia();
+                        }
+                        tryInsertSubtitleSelector();
+                    }
+                })
+                .catch(err => {
+                    console.error('Audio/Subtitle track fetch failed:', err);
+                    tryInsertSubtitleSelector();
+                });
+
+            fetch(buildEndpointUrl('/api/resolutions'))
+                .then(r => r.json())
+                .then(options => {
+                    if (Array.isArray(options) && options.length > 1) {
+                        fetchedResolutions = options;
+                        tryInsertResolutionSelector();
+                    }
+                })
+                .catch(err => console.error('Resolution list fetch failed:', err));
+
+            initResizing();
+            tryInsertSubtitleSelector();
+        });
+
+        // ── window-style resizer ───────────────────────────────────────────────
+        function resetPlayerSize() {
+            const wrapper = document.querySelector('.player-resizable-wrapper');
+            const belowPlayer = document.querySelector('.below-player');
+            if (wrapper) { wrapper.style.width = ''; wrapper.style.height = ''; wrapper.style.maxWidth = ''; }
+            if (belowPlayer) { belowPlayer.style.width = ''; belowPlayer.style.maxWidth = ''; }
+            localStorage.removeItem('player-container-width');
+            localStorage.removeItem('player-container-height');
+            const resetBtn = document.getElementById('reset-size-btn');
+            if (resetBtn) resetBtn.style.display = 'none';
+        }
+
+        function initResizing() {
+            const wrapper = document.querySelector('.player-resizable-wrapper');
+            if (!wrapper) return;
+            const savedWidth = localStorage.getItem('player-container-width');
+            const savedHeight = localStorage.getItem('player-container-height');
+            if (savedWidth && savedHeight) {
+                const maxW = window.innerWidth - (window.innerWidth <= 768 ? 20 : 40);
+                const maxH = window.innerHeight - (window.innerWidth <= 768 ? 80 : 100);
+                const w = Math.min(parseInt(savedWidth), maxW);
+                const h = Math.min(parseInt(savedHeight), maxH);
+                wrapper.style.width = w + 'px';
+                wrapper.style.height = h + 'px';
+                wrapper.style.maxWidth = '100%';
+                const belowPlayer = document.querySelector('.below-player');
+                if (belowPlayer) { belowPlayer.style.width = w + 'px'; belowPlayer.style.maxWidth = '100%'; }
+                const resetBtn = document.getElementById('reset-size-btn');
+                if (resetBtn) resetBtn.style.display = 'inline-flex';
+            }
+            wrapper.querySelectorAll('.resize-handle').forEach(handle => {
+                handle.addEventListener('pointerdown', onPointerDown);
+                handle.addEventListener('dblclick', resetPlayerSize);
+            });
+            function onPointerDown(e) {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                e.preventDefault();
+                const handle = e.target;
+                let direction = '';
+                for (const dir of ['nw','ne','sw','se','n','s','e','w']) {
+                    if (handle.classList.contains('handle-' + dir)) { direction = dir; break; }
+                }
+                const startX = e.clientX, startY = e.clientY;
+                const startWidth = wrapper.offsetWidth, startHeight = wrapper.offsetHeight;
+                wrapper.classList.add('resizing');
+                handle.classList.add('active-handle');
+                const overlay = document.createElement('div');
+                overlay.style.cssText = 'position:absolute;inset:0;z-index:90;cursor:' + window.getComputedStyle(handle).cursor;
+                wrapper.appendChild(overlay);
+
+                function onPointerMove(moveEvent) {
+                    const dx = moveEvent.clientX - startX, dy = moveEvent.clientY - startY;
+                    let newWidth = startWidth, newHeight = startHeight;
+                    if (direction.includes('e')) newWidth = startWidth + dx;
+                    else if (direction.includes('w')) newWidth = startWidth - dx;
+                    if (direction.includes('s')) newHeight = startHeight + dy;
+                    else if (direction.includes('n')) newHeight = startHeight - dy;
+                    const minW = window.innerWidth <= 768 ? 280 : 320;
+                    const minH = window.innerWidth <= 768 ? 150 : 180;
+                    const maxW = window.innerWidth - (window.innerWidth <= 768 ? 20 : 40);
+                    const maxH = window.innerHeight - (window.innerWidth <= 768 ? 80 : 100);
+                    newWidth = Math.max(minW, Math.min(maxW, newWidth));
+                    newHeight = Math.max(minH, Math.min(maxH, newHeight));
+                    wrapper.style.width = newWidth + 'px';
+                    wrapper.style.height = newHeight + 'px';
+                    wrapper.style.maxWidth = '100%';
+                    const belowPlayer = document.querySelector('.below-player');
+                    if (belowPlayer) { belowPlayer.style.width = newWidth + 'px'; belowPlayer.style.maxWidth = '100%'; }
+                }
+                function onPointerUp() {
+                    wrapper.classList.remove('resizing');
+                    handle.classList.remove('active-handle');
+                    if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+                    localStorage.setItem('player-container-width', wrapper.offsetWidth);
+                    localStorage.setItem('player-container-height', wrapper.offsetHeight);
+                    const resetBtn = document.getElementById('reset-size-btn');
+                    if (resetBtn) resetBtn.style.display = 'inline-flex';
+                    document.removeEventListener('pointermove', onPointerMove);
+                    document.removeEventListener('pointerup', onPointerUp);
+                    document.removeEventListener('pointercancel', onPointerUp);
+                }
+                document.addEventListener('pointermove', onPointerMove);
+                document.addEventListener('pointerup', onPointerUp);
+                document.addEventListener('pointercancel', onPointerUp);
+            }
+        }
+
+        // ── Audio Track Selector ───────────────────────────────────────────────
+        function tryInsertSelector() {
+            if (!fetchedTracks) return;
+            const plyr = document.querySelector('.plyr');
+            if (!plyr || plyr.querySelector('.plyr__audio-selector')) return;
+            const volCtrl = plyr.querySelector('.plyr__volume');
+            if (!volCtrl) return;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'plyr__audio-selector';
+            const btn = document.createElement('button');
+            btn.className = 'plyr__audio-btn';
+            btn.type = 'button';
+            btn.title = 'Audio Tracks';
+            btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>`;
+            btn.addEventListener('pointerdown', primeDirectAudioGesture);
+
+            const dropdown = document.createElement('div');
+            dropdown.className = 'plyr__audio-dropdown';
+            wrapper.appendChild(btn);
+            wrapper.appendChild(dropdown);
+
+            btn.addEventListener('click', e => {
+                e.stopPropagation();
+                ['.plyr__res-dropdown', '.plyr__aspect-dropdown', '.plyr__sub-dropdown'].forEach(sel => {
+                    const el = plyr.querySelector(sel);
+                    if (el) el.classList.remove('show');
+                });
+                dropdown.classList.toggle('show');
+            });
+            document.addEventListener('click', () => dropdown.classList.remove('show'));
+
+            const labelCounts = {};
+            const trackInfos = fetchedTracks.map((track, idx) => {
+                const baseLabel = trackLabel(track, idx);
+                labelCounts[baseLabel] = (labelCounts[baseLabel] || 0) + 1;
+                return { track, idx, baseLabel };
+            });
+            const currentCounts = {};
+
+            trackInfos.forEach(({ track, idx, baseLabel }) => {
+                const opt = document.createElement('button');
+                const isTrackActive = sameTrackIndex(track.index, activeTrackIdx) || (activeTrackIdx === null && idx === 0);
+                opt.className = 'plyr__audio-option' + (isTrackActive ? ' active' : '');
+                let labelText = baseLabel;
+                if (labelCounts[baseLabel] > 1) {
+                    currentCounts[baseLabel] = (currentCounts[baseLabel] || 0) + 1;
+                    const codecMatch = baseLabel.match(/\s\([a-zA-Z0-9-]+\)$/);
+                    if (codecMatch) {
+                        const mainPart = baseLabel.substring(0, baseLabel.length - codecMatch[0].length);
+                        labelText = `${mainPart} #${currentCounts[baseLabel]}${codecMatch[0]}`;
+                    } else {
+                        labelText = `${baseLabel} #${currentCounts[baseLabel]}`;
+                    }
+                }
+                opt.textContent = labelText;
+                opt.dataset.trackIndex = String(track.index);
+                opt.addEventListener('pointerdown', primeDirectAudioGesture);
+                opt.addEventListener('click', () => {
+                    primeDirectAudioGesture();
+                    dropdown.querySelectorAll('.plyr__audio-option').forEach(o => o.classList.remove('active'));
+                    opt.classList.add('active');
+                    dropdown.classList.remove('show');
+                    if (idx === 0 && !shouldTranscodeDefault && !filteredAudioSelection) switchToDefault();
+                    else switchToTrack(track.index);
+                });
+                dropdown.appendChild(opt);
+            });
+
+            volCtrl.parentNode.insertBefore(wrapper, volCtrl.nextSibling);
+        }
+
+        function changePlayerSource(srcUrl, seekTime, wasPlaying) {
+            isReloadingSource = true;
+            if (directMediaEl) {
+                const session = directMediaEl;
+                directMediaEl = null;
+                directMediaStreams = [];
+                directSubtitleMode = false;
+                session.setVolume(0, true);
+                session.pause().catch(() => {});
+                void session.destroy();
+                restoreVideoAudio(currentMediaElement());
+            }
+            player.source = { type: 'video', sources: [{ src: srcUrl, type: 'video/mp4' }] };
+
+            const restoreState = () => {
+                const vidEl = player.video || player.media || document.querySelector('.player');
+                if (vidEl) {
+                    if (activeTrackIdx !== null && activeAudio) {
+                        initAudioContext(vidEl);
+                        silenceVideo(vidEl);
+                    }
+                    attachVideoListeners(vidEl);
+                    document.dispatchEvent(new CustomEvent('deepstream-player-ready', { detail: { media: vidEl, player } }));
+                }
+                player.currentTime = seekTime;
+                if (activeSubtitleStreamIdx !== null && activeBitmapSubIdx === null) startManualSubtitle(activeSubtitleStreamIdx);
+
+                const startPlayback = () => {
+                    if (wasPlaying || videoWasPlaying) {
+                        player.play().catch(() => { player.pause(); });
+                    }
+                    isReloadingSource = false;
+                };
+                if (vidEl && vidEl.readyState >= 3) startPlayback();
+                else {
+                    const canplayHandler = () => { player.off('canplay', canplayHandler); startPlayback(); };
+                    player.on('canplay', canplayHandler);
+                }
+            };
+            const vidEl = player.video || player.media || document.querySelector('.player');
+            if (vidEl && vidEl.readyState >= 1) restoreState();
+            else {
+                const metadataHandler = () => { player.off('loadedmetadata', metadataHandler); restoreState(); };
+                player.on('loadedmetadata', metadataHandler);
+            }
+        }
+
+        // ── Resolution Selector ────────────────────────────────────────────────
+        function tryInsertResolutionSelector() {
+            if (!fetchedResolutions) return;
+            const plyr = document.querySelector('.plyr');
+            if (!plyr || plyr.querySelector('.plyr__res-selector')) return;
+            const volCtrl = plyr.querySelector('.plyr__volume');
+            if (!volCtrl) return;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'plyr__res-selector';
+            const btn = document.createElement('button');
+            btn.className = 'plyr__res-btn';
+            btn.type = 'button';
+            btn.title = 'Video Quality';
+            btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 12H9.5v-2h-2v2H6V9h1.5v2.5h2V9H11v6zm7-1c0 .55-.45 1-1 1h-3V9h3c.55 0 1 .45 1 1v4zm-1.5-3.5h-1.5v3h1.5v-3z"/></svg>`;
+
+            const dropdown = document.createElement('div');
+            dropdown.className = 'plyr__res-dropdown';
+            wrapper.appendChild(btn);
+            wrapper.appendChild(dropdown);
+
+            btn.addEventListener('click', e => {
+                e.stopPropagation();
+                ['.plyr__audio-dropdown', '.plyr__aspect-dropdown', '.plyr__sub-dropdown'].forEach(sel => {
+                    const el = plyr.querySelector(sel);
+                    if (el) el.classList.remove('show');
+                });
+                dropdown.classList.toggle('show');
+            });
+            document.addEventListener('click', () => dropdown.classList.remove('show'));
+
+            fetchedResolutions.forEach(({ label, height }) => {
+                const opt = document.createElement('button');
+                opt.className = 'plyr__res-option' + (height === activeResolution ? ' active' : '');
+                opt.textContent = label;
+                opt.addEventListener('click', () => {
+                    dropdown.querySelectorAll('.plyr__res-option').forEach(o => o.classList.remove('active'));
+                    opt.classList.add('active');
+                    dropdown.classList.remove('show');
+                    switchToResolution(height);
+                });
+                dropdown.appendChild(opt);
+            });
+
+            const audSelector = plyr.querySelector('.plyr__audio-selector');
+            const target = audSelector || volCtrl;
+            target.parentNode.insertBefore(wrapper, target.nextSibling);
+        }
+
+        function switchToResolution(height) {
+            const currentTime = player.currentTime;
+            const wasPlaying = player.playing;
+            activeResolution = height;
+            if (height === 0) {
+                compatibilityTranscodeActive = false;
+                changePlayerSource(STREAM_URL, currentTime, wasPlaying);
+                const selectedAudio = selectedAudioIndexForServer();
+                if (selectedAudio !== null) {
+                    const restoreDirectTrack = () => {
+                        player.off('loadedmetadata', restoreDirectTrack);
+                        void switchToTrack(selectedAudio);
+                    };
+                    player.on('loadedmetadata', restoreDirectTrack);
+                }
+            } else {
+                reloadTranscodeStream(currentTime);
+            }
+        }
+
+        function forceCompatibilityVideoTranscode(videoTime, audioIndex) {
+            compatibilityTranscodeActive = true;
+            const wasPlaying = player ? player.playing : true;
+            const original = Array.isArray(fetchedResolutions) && fetchedResolutions[0] ? String(fetchedResolutions[0].label || '') : '';
+            const match = original.match(/(\d+)p/i);
+            const originalHeight = /(?:4K|5K|8K)/i.test(original) ? 2160 : (match ? Number(match[1]) : 720);
+            const fallbackHeight = Math.max(240, Math.min(720, originalHeight || 720));
+            changePlayerSource(buildTranscodeUrl(videoTime, fallbackHeight, activeBitmapSubIdx, audioIndex), videoTime, wasPlaying);
+        }
+
+        function reloadTranscodeStream(videoTime) {
+            if (activeResolution === 0 && activeBitmapSubIdx === null) return;
+            const wasPlaying = player.playing;
+            compatibilityTranscodeActive = true;
+            changePlayerSource(
+                buildTranscodeUrl(videoTime, activeResolution || 0, activeBitmapSubIdx, selectedAudioIndexForServer()),
+                videoTime,
+                wasPlaying,
+            );
+        }
+
+        // ── Aspect Ratio Selector ──────────────────────────────────────────────
+        let activeAspect = 'fit';
+        const aspectModes = [
+            { id: 'fit',     label: 'Fit (Default)',   width: '100%', height: '100%', fit: 'contain', ratio: 'auto' },
+            { id: 'stretch', label: 'Stretch',         width: '100%', height: '100%', fit: 'fill',    ratio: 'auto' },
+            { id: 'zoom',    label: 'Zoom / Crop',     width: '100%', height: '100%', fit: 'cover',   ratio: 'auto' },
+            { id: '16-9',    label: '16:9 Widescreen', width: 'auto',  height: 'auto',  fit: 'fill',    ratio: '16/9' },
+            { id: '9-16',    label: '9:16 Vertical',   width: 'auto',  height: 'auto',  fit: 'fill',    ratio: '9/16' },
+            { id: '4-3',     label: '4:3 Standard',    width: 'auto',  height: 'auto',  fit: 'fill',    ratio: '4/3' },
+            { id: '1-1',     label: '1:1 Square',      width: 'auto',  height: 'auto',  fit: 'fill',    ratio: '1/1' },
+            { id: '21-9',    label: '21:9 Widescreen', width: 'auto',  height: 'auto',  fit: 'fill',    ratio: '21/9' },
+            { id: '2.35-1',  label: '2.35:1 Cinema',   width: 'auto',  height: 'auto',  fit: 'fill',    ratio: '2.35/1' },
+            { id: '4-5',     label: '4:5 Portrait',    width: 'auto',  height: 'auto',  fit: 'fill',    ratio: '4/5' }
+        ];
+
+        function tryInsertAspectSelector() {
+            const plyr = document.querySelector('.plyr');
+            if (!plyr || plyr.querySelector('.plyr__aspect-selector')) return;
+            const volCtrl = plyr.querySelector('.plyr__volume');
+            if (!volCtrl) return;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'plyr__aspect-selector';
+            const btn = document.createElement('button');
+            btn.className = 'plyr__aspect-btn';
+            btn.type = 'button';
+            btn.title = 'Aspect Ratio';
+            btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M19 12h-2v3h-3v2h5v-5zM7 9h3V7H5v5h2V9zm14-6H3c-1.1 0-2 .9-2 2v14c0 1.1.89 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H3V5h18v14z"/></svg>`;
+
+            const dropdown = document.createElement('div');
+            dropdown.className = 'plyr__aspect-dropdown';
+            wrapper.appendChild(btn);
+            wrapper.appendChild(dropdown);
+
+            btn.addEventListener('click', e => {
+                e.stopPropagation();
+                ['.plyr__audio-dropdown', '.plyr__res-dropdown', '.plyr__sub-dropdown'].forEach(sel => {
+                    const el = plyr.querySelector(sel);
+                    if (el) el.classList.remove('show');
+                });
+                dropdown.classList.toggle('show');
+            });
+            document.addEventListener('click', () => dropdown.classList.remove('show'));
+
+            aspectModes.forEach(mode => {
+                const opt = document.createElement('button');
+                opt.className = 'plyr__aspect-option' + (mode.id === activeAspect ? ' active' : '');
+                opt.textContent = mode.label;
+                opt.addEventListener('click', () => {
+                    dropdown.querySelectorAll('.plyr__aspect-option').forEach(o => o.classList.remove('active'));
+                    opt.classList.add('active');
+                    dropdown.classList.remove('show');
+                    setAspectRatioMode(mode.id);
+                });
+                dropdown.appendChild(opt);
+            });
+
+            const resSelector = plyr.querySelector('.plyr__res-selector');
+            const audSelector = plyr.querySelector('.plyr__audio-selector');
+            const target = resSelector || audSelector || volCtrl;
+            target.parentNode.insertBefore(wrapper, target.nextSibling);
+        }
+
+        function setAspectRatioMode(modeId) {
+            activeAspect = modeId;
+            const mode = aspectModes.find(m => m.id === modeId);
+            const vid = currentMediaElement();
+            if (!mode || !vid) return;
+            vid.style.setProperty('--video-width', mode.width);
+            vid.style.setProperty('--video-height', mode.height);
+            vid.style.setProperty('--video-object-fit', mode.fit);
+            vid.style.setProperty('--video-aspect-ratio', mode.ratio);
+        }
+
+        // ── Subtitle / Closed Caption logic ────────────────────────────────────
+        let parsedSubtitleCues = {};
+        let userUploadedSubtitles = [];
+        let subtitleSyncOffset = 0.0;
+        let activeSubtitleStreamIdx = null;
+        let subTimer = null;
+        let currentCueText = '';
+        let subtitleWindowStart = {};
+        let activeSubtitleAbortController = null;
+
+        function isBitmapSubtitle(sub) {
+            if (!sub) return false;
+            const codec = (sub.codec_name || '').toLowerCase();
+            return ['sup', 'pgs', 'hdmv_pgs_subtitle', 'sub', 'vobsub', 'dvd_subtitle', 'dvb_subtitle', 'dvbsub', 'xsub'].includes(codec);
+        }
+
+        function formatSubtitleLabel(sub, sIdx) {
+            const langStr = getTrackLanguageName(sub) || `Subtitle ${sIdx + 1}`;
+            const meta = sub.tags || {};
+            const title = (meta.title || meta.TITLE || meta.Title || '').trim();
+            let rawCodec = (sub.codec_name || '').toUpperCase();
+            let codecBadge = rawCodec;
+            if (rawCodec === 'SUBRIP' || rawCodec === 'TEXT' || rawCodec === 'TX3G') codecBadge = 'SRT';
+            else if (rawCodec === 'HDMV_PGS_SUBTITLE' || rawCodec === 'SUP') codecBadge = 'PGS';
+            else if (rawCodec === 'DVD_SUBTITLE' || rawCodec === 'VOBSUB') codecBadge = 'VobSub';
+            else if (rawCodec === 'WEBVTT') codecBadge = 'VTT';
+            else if (rawCodec === 'DVB_SUBTITLE') codecBadge = 'DVB';
+            let label = langStr;
+            if (title && !label.toLowerCase().includes(title.toLowerCase())) label += ` \u2014 ${title}`;
+            if (codecBadge) label += ` (${codecBadge})`;
+            return label;
+        }
+
+        function currentSubtitleSeekStart() {
+            const vid = currentMediaElement();
+            if (!vid || !isFinite(vid.currentTime)) return 0;
+            return Math.max(0, vid.currentTime - 10);
+        }
+
+        function refreshSubtitleForSeek() {
+            const idx = activeSubtitleStreamIdx;
+            if (directSubtitleMode || idx === null || typeof idx === 'string' || activeBitmapSubIdx !== null) return;
+            if (subtitleWindowStart[idx] === undefined) return;
+            const vid = currentMediaElement();
+            if (!vid) return;
+            const t = isFinite(vid.currentTime) ? vid.currentTime : 0;
+            const cues = parsedSubtitleCues[idx] || [];
+            if (cues.length) {
+                if (t >= cues[0].s - 2 && t <= cues[cues.length - 1].e + 2) return;
+            } else if (t >= subtitleWindowStart[idx]) {
+                return;
+            }
+            const ssStart = currentSubtitleSeekStart();
+            subtitleWindowStart[idx] = ssStart;
+            fetchSubtitleStream(idx, buildSubtitleUrl(idx, ssStart));
+        }
+
+        function unescapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+                .replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&apos;/g,"'").replace(/&nbsp;/g,' ');
+        }
+
+        function cleanCueText(rawText) {
+            if (!rawText) return '';
+            return unescapeHTML(
+                rawText.replace(/\{[^}]*\}/g, '').replace(/\\N/g, '\n').replace(/\\n/g, '\n').replace(/\\h/g, ' ')
+                    .replace(/<[^>]+>/g, '').split('\n').map(l => l.trim()).filter(Boolean).join('\n')
+            ).trim();
+        }
+
+        function stamp(txt) {
+            if (!txt) return 0;
+            const bits = txt.trim().split(':');
+            let out = 0;
+            for (let i = 0; i < bits.length; i++) out = out * 60 + parseFloat(bits[i].replace(',', '.'));
+            return isFinite(out) ? out : 0;
+        }
+
+        function parseWebVTT(text) {
+            if (!text) return [];
+            const lines = text.replace(/^\uFEFF/, '').replace(/\r/g, '').split('\n');
+            const out = [];
+            let i = 0;
+            while (i < lines.length) {
+                const line = lines[i++];
+                if (line.indexOf('-->') === -1) continue;
+                const half = line.split('-->');
+                const from = stamp(half[0]);
+                const to = stamp(half[1].trim().split(/\s+/)[0]);
+                const buf = [];
+                while (i < lines.length && lines[i].trim() !== '') buf.push(lines[i++]);
+                if (to > from) {
+                    const clean = cleanCueText(buf.join('\n'));
+                    if (clean) out.push({ s: from, e: to, t: clean });
+                }
+            }
+            out.sort((a, b) => a.s - b.s);
+            return out;
+        }
+
+        function parseSRT(text) {
+            if (!text) return [];
+            const blocks = text.replace(/^\uFEFF/, '').replace(/\r/g, '').split(/\n\s*\n/);
+            const out = [];
+            for (const block of blocks) {
+                const lines = block.trim().split('\n');
+                let timeLine = '', textLines = [];
+                for (let i = 0; i < lines.length; i++) {
+                    if (lines[i].indexOf('-->') !== -1) { timeLine = lines[i]; textLines = lines.slice(i + 1); break; }
+                }
+                if (!timeLine) continue;
+                const half = timeLine.split('-->');
+                const from = stamp(half[0]);
+                const to = stamp(half[1].trim().split(/\s+/)[0]);
+                if (to > from) {
+                    const clean = cleanCueText(textLines.join('\n'));
+                    if (clean) out.push({ s: from, e: to, t: clean });
+                }
+            }
+            out.sort((a, b) => a.s - b.s);
+            return out;
+        }
+
+        function parseASS(text) {
+            if (!text) return [];
+            const lines = text.replace(/^\uFEFF/, '').replace(/\r/g, '').split('\n');
+            const out = [];
+            let inEvents = false, startIdx = 1, endIdx = 2, textIdx = 9, formatCols = 10;
+            for (let line of lines) {
+                line = line.trim();
+                if (/^\[events\]/i.test(line)) { inEvents = true; continue; }
+                if (/^\[/i.test(line) && inEvents) { inEvents = false; continue; }
+                if (inEvents) {
+                    if (/^format\s*:/i.test(line)) {
+                        const parts = line.replace(/^format\s*:/i, '').split(',').map(s => s.trim().toLowerCase());
+                        startIdx = parts.indexOf('start'); endIdx = parts.indexOf('end'); textIdx = parts.indexOf('text');
+                        formatCols = parts.length;
+                    } else if (/^dialogue\s*:/i.test(line)) {
+                        const prefixMatch = line.match(/^dialogue\s*:\s*/i);
+                        if (!prefixMatch) continue;
+                        let cur = line.substring(prefixMatch[0].length);
+                        const limit = formatCols > 0 ? formatCols - 1 : 9;
+                        const parts = [];
+                        for (let p = 0; p < limit; p++) {
+                            const commaIdx = cur.indexOf(',');
+                            if (commaIdx === -1) { parts.push(cur.trim()); cur = ''; break; }
+                            parts.push(cur.substring(0, commaIdx).trim());
+                            cur = cur.substring(commaIdx + 1);
+                        }
+                        parts.push(cur);
+                        const from = stamp(parts[startIdx !== -1 ? startIdx : 1] || '');
+                        const to = stamp(parts[endIdx !== -1 ? endIdx : 2] || '');
+                        if (to > from) {
+                            const clean = cleanCueText(parts[textIdx !== -1 ? textIdx : parts.length - 1] || '');
+                            if (clean) out.push({ s: from, e: to, t: clean });
+                        }
+                    }
+                }
+            }
+            out.sort((a, b) => a.s - b.s);
+            return out;
+        }
+
+        function parseSubtitleFile(text, filename) {
+            if (!text) return [];
+            const ext = (filename || '').split('.').pop().toLowerCase();
+            if (ext === 'ass' || ext === 'ssa' || /\[events\]/i.test(text)) {
+                const cues = parseASS(text);
+                if (cues.length > 0) return cues;
+            }
+            if (ext === 'vtt' || /^WEBVTT/i.test(text)) {
+                const cues = parseWebVTT(text);
+                if (cues.length > 0) return cues;
+            }
+            const srtCues = parseSRT(text);
+            return srtCues.length > 0 ? srtCues : parseWebVTT(text);
+        }
+
+        function handleSubtitleFileUpload(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const cues = parseSubtitleFile(e.target.result, file.name);
+                    const ext = (file.name.split('.').pop() || '').toLowerCase();
+                    if ((!cues || cues.length === 0) && ext !== 'ttml') {
+                        showPlaybackToast('Could not parse subtitles from ' + file.name);
+                        return;
+                    }
+                    const customId = 'custom_' + Date.now();
+                    userUploadedSubtitles.push({ id: customId, name: file.name, cues, file, directId: null });
+                    parsedSubtitleCues[customId] = cues;
+                    tryInsertSubtitleSelector();
+                    setSubtitleTrack(customId);
+                    showPlaybackToast('Subtitles loaded: ' + file.name);
+                } catch (_) {
+                    showPlaybackToast('Failed to load ' + file.name);
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+        }
+
+        function setupSubtitleDragAndDrop() {
+            const container = document.querySelector('.player-container');
+            if (!container || container.__subDndSetup) return;
+            container.__subDndSetup = true;
+            container.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); });
+            container.addEventListener('drop', e => {
+                e.preventDefault(); e.stopPropagation();
+                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    handleSubtitleFileUpload(e.dataTransfer.files[0]);
+                }
+            });
+        }
+
+        function getSubtitleOverlay() {
+            let overlay = document.getElementById('custom-subs-overlay');
+            if (!overlay) {
+                const plyr = document.querySelector('.plyr');
+                const targetParent = (plyr && (plyr.querySelector('.plyr__video-wrapper') || plyr)) || document.querySelector('.player-container');
+                if (targetParent) {
+                    overlay = document.createElement('div');
+                    overlay.className = 'custom-subs-overlay';
+                    overlay.id = 'custom-subs-overlay';
+                    const span = document.createElement('span');
+                    span.id = 'custom-subs-text';
+                    overlay.appendChild(span);
+                    targetParent.appendChild(overlay);
+                }
+            }
+            return overlay;
+        }
+
+        function paintCue() {
+            if (directSubtitleMode) {
+                const directOverlay = document.getElementById('custom-subs-overlay');
+                if (directOverlay) directOverlay.classList.remove('on');
+                return;
+            }
+            if (activeSubtitleStreamIdx === null || activeBitmapSubIdx !== null) { stopSubs(); return; }
+            const vid = currentMediaElement();
+            if (!vid) return;
+            const cues = parsedSubtitleCues[activeSubtitleStreamIdx];
+            const overlay = getSubtitleOverlay();
+            const txtEl = overlay ? overlay.querySelector('span') : null;
+            if (!cues || cues.length === 0) {
+                if (overlay) overlay.classList.remove('on');
+                if (txtEl) txtEl.textContent = '';
+                currentCueText = '';
+                return;
+            }
+            const t = (vid.currentTime || 0) + subtitleSyncOffset;
+            const activeCues = [];
+            for (let i = 0; i < cues.length; i++) {
+                const c = cues[i];
+                if (t >= c.s && t <= c.e) activeCues.push(c.t);
+                else if (c.s > t + 2) break;
+            }
+            const joinedText = activeCues.join('\n');
+            if (joinedText === currentCueText) return;
+            currentCueText = joinedText;
+            if (!joinedText) {
+                if (overlay) overlay.classList.remove('on');
+                if (txtEl) txtEl.textContent = '';
+            } else {
+                if (txtEl) txtEl.textContent = joinedText;
+                if (overlay) overlay.classList.add('on');
+            }
+        }
+
+        function updateActiveCaption() { paintCue(); }
+
+        function stopSubs() {
+            if (subTimer) clearInterval(subTimer);
+            subTimer = null;
+            if (activeSubtitleAbortController) {
+                try { activeSubtitleAbortController.abort(); } catch (_) {}
+                activeSubtitleAbortController = null;
+            }
+            currentCueText = '';
+            const overlay = document.getElementById('custom-subs-overlay');
+            const txtEl = overlay ? overlay.querySelector('span') : null;
+            if (overlay) overlay.classList.remove('on');
+            if (txtEl) txtEl.textContent = '';
+        }
+
+        function attachSubtitleTracks(subTracks) {
+            const vid = currentMediaElement();
+            if (!vid || !Array.isArray(subTracks) || subTracks.length === 0) return;
+            vid.querySelectorAll('track').forEach(t => t.remove());
+        }
+
+        async function fetchSubtitleStream(subIndex, url) {
+            if (activeSubtitleAbortController) {
+                try { activeSubtitleAbortController.abort(); } catch (_) {}
+            }
+            activeSubtitleAbortController = new AbortController();
+            try {
+                const res = await fetch(url, { signal: activeSubtitleAbortController.signal });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                if (res.body && typeof res.body.getReader === 'function') {
+                    const reader = res.body.getReader();
+                    const decoder = new TextDecoder('utf-8');
+                    let vttBuffer = '', consumed = 0;
+                    const cues = [];
+                    parsedSubtitleCues[subIndex] = cues;
+                    const drainCompleteBlocks = () => {
+                        const lastBreak = vttBuffer.lastIndexOf('\n\n');
+                        if (lastBreak === -1) return;
+                        const end = lastBreak + 2;
+                        if (end <= consumed) return;
+                        const parsed = parseWebVTT(vttBuffer.slice(consumed, end));
+                        consumed = end;
+                        for (let i = 0; i < parsed.length; i++) cues.push(parsed[i]);
+                    };
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        let text = decoder.decode(value, { stream: true }).replace(/\r/g, '');
+                        if (consumed === 0 && vttBuffer === '') text = text.replace(/^\uFEFF/, '');
+                        vttBuffer += text;
+                        drainCompleteBlocks();
+                        paintCue();
+                    }
+                    vttBuffer += decoder.decode().replace(/\r/g, '');
+                    drainCompleteBlocks();
+                    if (consumed < vttBuffer.length) {
+                        const tail = parseWebVTT(vttBuffer.slice(consumed));
+                        for (let i = 0; i < tail.length; i++) cues.push(tail[i]);
+                    }
+                    paintCue();
+                } else {
+                    parsedSubtitleCues[subIndex] = parseWebVTT(await res.text());
+                    paintCue();
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') console.error('[Subtitles] Failed:', err);
+            }
+        }
+
+        function startManualSubtitle(subIndex) {
+            directSubtitleMode = false;
+            activeBitmapSubIdx = null;
+            getSubtitleOverlay();
+            if (!subTimer) subTimer = setInterval(paintCue, 100);
+            if (typeof subIndex === 'string' && subIndex.startsWith('custom_')) { paintCue(); return; }
+            const ssStart = currentSubtitleSeekStart();
+            const existing = parsedSubtitleCues[subIndex];
+            if (existing && existing.length > 0 && subtitleWindowStart[subIndex] !== undefined && ssStart >= subtitleWindowStart[subIndex]) {
+                paintCue();
+            } else {
+                subtitleWindowStart[subIndex] = ssStart;
+                fetchSubtitleStream(subIndex, buildSubtitleUrl(subIndex, ssStart));
+            }
+        }
+
+        async function setSubtitleTrack(subIndex) {
+            stopSubs();
+            activeSubtitleStreamIdx = subIndex;
+            activeSubtitleIdx = subIndex;
+            currentCueText = '';
+            const vid = currentMediaElement();
+            if (vid && vid.textTracks) {
+                for (let i = 0; i < vid.textTracks.length; i++) vid.textTracks[i].mode = 'disabled';
+            }
+            if (subIndex === null) {
+                const hadBitmapSubtitle = activeBitmapSubIdx !== null;
+                if (directMediaEl) { try { await selectDirectSubtitleTrack(null); } catch (_) {} }
+                if (hadBitmapSubtitle) {
+                    activeBitmapSubIdx = null;
+                    if (activeResolution > 0) reloadTranscodeStream(vid ? vid.currentTime : 0);
+                    else {
+                        compatibilityTranscodeActive = false;
+                        changePlayerSource(STREAM_URL, vid && Number.isFinite(vid.currentTime) ? vid.currentTime : 0, player ? player.playing : false);
+                    }
+                }
+                directSubtitleMode = false;
+                if (directMediaEl && activeTrackIdx === null && !shouldTranscodeDefault && !filteredAudioSelection) {
+                    await restoreNativeMedia(capturePlaybackState());
+                }
+                return;
+            }
+            if (typeof subIndex === 'string' && subIndex.startsWith('custom_')) {
+                const custom = userUploadedSubtitles.find(sub => sub.id === subIndex);
+                if (custom && custom.file && activeResolution === 0 && !compatibilityTranscodeActive
+                    && !(activeTrackIdx !== null && audioTrackNeedsServerFallback(activeTrackIdx))) {
+                    const preferredAudio = activeTrackIdx !== null ? activeTrackIdx : undefined;
+                    if (await ensureDirectMedia(preferredAudio, undefined)) {
+                        try {
+                            if (custom.directId === null || custom.directId === undefined) {
+                                custom.directId = await directMediaEl.loadExternalSubtitle(custom.file, custom.name);
+                                directMediaStreams = directMediaEl.getDirectStreams();
+                            }
+                            await directMediaEl.selectSubtitle(custom.directId);
+                            directMediaEl.setSubtitleDelaySeconds(-subtitleSyncOffset);
+                            directSubtitleMode = true;
+                            activeBitmapSubIdx = null;
+                            showPlaybackToast('Subtitles enabled');
+                            return;
+                        } catch (_) {}
+                    }
+                }
+                if (custom && custom.cues && custom.cues.length > 0) startManualSubtitle(subIndex);
+                else {
+                    showPlaybackToast('This subtitle format needs the styled renderer');
+                    activeSubtitleIdx = null;
+                    activeSubtitleStreamIdx = null;
+                }
+                return;
+            }
+            const subObj = fetchedSubtitles ? fetchedSubtitles.find(s => s.index === subIndex) : null;
+            if (subObj && isBitmapSubtitle(subObj)) {
+                if (directMediaEl) { try { await selectDirectSubtitleTrack(null); } catch (_) {} }
+                directSubtitleMode = false;
+                activeBitmapSubIdx = subIndex;
+                reloadTranscodeStream(vid ? vid.currentTime : 0);
+                return;
+            }
+            if (activeResolution === 0 && !compatibilityTranscodeActive
+                && !(activeTrackIdx !== null && audioTrackNeedsServerFallback(activeTrackIdx))) {
+                const preferredAudio = activeTrackIdx !== null ? activeTrackIdx : undefined;
+                if (await ensureDirectMedia(preferredAudio, subIndex)) {
+                    showPlaybackToast('Subtitles enabled');
+                    return;
+                }
+            }
+            startManualSubtitle(subIndex);
+        }
+
+        function renderSubtitleDropdown(dropdown) {
+            if (!dropdown) return;
+            dropdown.innerHTML = '';
+
+            const offOpt = document.createElement('button');
+            offOpt.className = 'plyr__sub-option' + (activeSubtitleIdx === null ? ' active' : '');
+            offOpt.textContent = 'Off';
+            offOpt.addEventListener('click', () => {
+                dropdown.classList.remove('show');
+                activeSubtitleIdx = null;
+                setSubtitleTrack(null);
+                renderSubtitleDropdown(dropdown);
+            });
+            dropdown.appendChild(offOpt);
+
+            if (Array.isArray(fetchedSubtitles) && fetchedSubtitles.length > 0) {
+                fetchedSubtitles.forEach((sub, sIdx) => {
+                    const opt = document.createElement('button');
+                    opt.className = 'plyr__sub-option' + (activeSubtitleIdx === sub.index ? ' active' : '');
+                    opt.textContent = formatSubtitleLabel(sub, sIdx);
+                    opt.addEventListener('click', () => {
+                        dropdown.classList.remove('show');
+                        activeSubtitleIdx = sub.index;
+                        setSubtitleTrack(sub.index);
+                        renderSubtitleDropdown(dropdown);
+                    });
+                    dropdown.appendChild(opt);
+                });
+            }
+
+            userUploadedSubtitles.forEach(sub => {
+                const opt = document.createElement('div');
+                opt.className = 'plyr__sub-option custom-sub' + (activeSubtitleIdx === sub.id ? ' active' : '');
+                const label = document.createElement('span');
+                label.style.cssText = 'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;';
+                label.textContent = sub.name;
+                label.addEventListener('click', () => {
+                    dropdown.classList.remove('show');
+                    activeSubtitleIdx = sub.id;
+                    setSubtitleTrack(sub.id);
+                    renderSubtitleDropdown(dropdown);
+                });
+                const delBtn = document.createElement('button');
+                delBtn.className = 'plyr__sub-delete';
+                delBtn.title = 'Remove subtitle';
+                delBtn.innerHTML = '&times;';
+                delBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    userUploadedSubtitles = userUploadedSubtitles.filter(s => s.id !== sub.id);
+                    delete parsedSubtitleCues[sub.id];
+                    if (activeSubtitleIdx === sub.id) { activeSubtitleIdx = null; setSubtitleTrack(null); }
+                    renderSubtitleDropdown(dropdown);
+                });
+                opt.appendChild(label);
+                opt.appendChild(delBtn);
+                dropdown.appendChild(opt);
+            });
+
+            const uploadBtn = document.createElement('button');
+            uploadBtn.className = 'plyr__sub-upload-btn';
+            uploadBtn.type = 'button';
+            uploadBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg> Upload Subtitle';
+            uploadBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                let fileInput = document.getElementById('plyr-custom-sub-file');
+                if (!fileInput) {
+                    fileInput = document.createElement('input');
+                    fileInput.type = 'file';
+                    fileInput.id = 'plyr-custom-sub-file';
+                    fileInput.accept = '.srt,.vtt,.ass,.ssa,.ttml,.sub,.txt';
+                    fileInput.style.display = 'none';
+                    document.body.appendChild(fileInput);
+                    fileInput.addEventListener('change', () => {
+                        if (fileInput.files && fileInput.files.length > 0) {
+                            handleSubtitleFileUpload(fileInput.files[0]);
+                            fileInput.value = '';
+                        }
+                    });
+                }
+                fileInput.click();
+            });
+            dropdown.appendChild(uploadBtn);
+
+            if (activeSubtitleIdx !== null) {
+                const syncBar = document.createElement('div');
+                syncBar.className = 'plyr__sub-sync-bar';
+                syncBar.innerHTML = `
+                    <span>Sync:</span>
+                    <div class="plyr__sub-sync-btns">
+                        <button class="plyr__sub-sync-btn" data-sync="-0.5">-0.5s</button>
+                        <span class="plyr__sub-sync-val">${subtitleSyncOffset >= 0 ? '+' : ''}${subtitleSyncOffset.toFixed(1)}s</span>
+                        <button class="plyr__sub-sync-btn" data-sync="0.5">+0.5s</button>
+                        <button class="plyr__sub-sync-btn" data-sync="0">Reset</button>
+                    </div>
+                `;
+                syncBar.querySelectorAll('.plyr__sub-sync-btn').forEach(b => {
+                    b.addEventListener('click', e => {
+                        e.stopPropagation();
+                        const val = parseFloat(b.dataset.sync);
+                        subtitleSyncOffset = val === 0 ? 0.0 : parseFloat((subtitleSyncOffset + val).toFixed(1));
+                        syncBar.querySelector('.plyr__sub-sync-val').textContent = `${subtitleSyncOffset >= 0 ? '+' : ''}${subtitleSyncOffset.toFixed(1)}s`;
+                        if (directMediaEl && directSubtitleMode) directMediaEl.setSubtitleDelaySeconds(-subtitleSyncOffset);
+                        else paintCue();
+                    });
+                });
+                dropdown.appendChild(syncBar);
+            }
+        }
+
+        function tryInsertSubtitleSelector() {
+            const plyr = document.querySelector('.plyr');
+            if (!plyr) return;
+            let wrapper = plyr.querySelector('.plyr__sub-selector');
+            if (wrapper) {
+                const dropdown = wrapper.querySelector('.plyr__sub-dropdown');
+                if (dropdown) renderSubtitleDropdown(dropdown);
+                return;
+            }
+            const volCtrl = plyr.querySelector('.plyr__volume') || plyr.querySelector('.plyr__controls');
+            if (!volCtrl) return;
+
+            wrapper = document.createElement('div');
+            wrapper.className = 'plyr__sub-selector';
+            const btn = document.createElement('button');
+            btn.className = 'plyr__sub-btn';
+            btn.type = 'button';
+            btn.title = 'Subtitles';
+            btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M19 4H5c-1.11 0-2 .9-2 2v12c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-8 7H9.5v-.5h-2v3h2V13H11v1c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1h3c.55 0 1 .45 1 1v1zm7 0h-1.5v-.5h-2v3h2V13H18v1c0 .55-.45 1-1 1h-3c-.55 0-1-.45-1-1v-4c0-.55.45-1 1-1h3c.55 0 1 .45 1 1v1z"/></svg>`;
+
+            const dropdown = document.createElement('div');
+            dropdown.className = 'plyr__sub-dropdown';
+            wrapper.appendChild(btn);
+            wrapper.appendChild(dropdown);
+
+            btn.addEventListener('click', e => {
+                e.stopPropagation();
+                ['.plyr__audio-dropdown', '.plyr__res-dropdown', '.plyr__aspect-dropdown'].forEach(sel => {
+                    const el = plyr.querySelector(sel);
+                    if (el) el.classList.remove('show');
+                });
+                renderSubtitleDropdown(dropdown);
+                dropdown.classList.toggle('show');
+            });
+            document.addEventListener('click', () => dropdown.classList.remove('show'));
+            renderSubtitleDropdown(dropdown);
+
+            const audSelector = plyr.querySelector('.plyr__audio-selector');
+            const target = audSelector || volCtrl;
+            if (target && target.parentNode) target.parentNode.insertBefore(wrapper, target.nextSibling);
+            else if (plyr.querySelector('.plyr__controls')) plyr.querySelector('.plyr__controls').appendChild(wrapper);
+            setupSubtitleDragAndDrop();
+        }
+
+        // ── Cast Support (Chromecast + AirPlay + DLNA) ─────────────────────────
+        let castApiAvailable = false;
+        let airplayAvailable = false;
+        let castSession = null;
+        let selectedCastProtocol = null;
+
+        window['__onGCastApiAvailable'] = function(isAvailable) {
+            castApiAvailable = isAvailable;
+            if (isAvailable) {
+                const receiverAppId = window.CAST_RECEIVER_APP_ID || chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID;
+                cast.framework.CastContext.getInstance().setOptions({
+                    receiverApplicationId: receiverAppId,
+                    autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED
+                });
+                setupCastListeners();
+            }
+            updateCastButtonVisibility();
+        };
+
+        function checkAirPlaySupport() {
+            const vidEl = document.querySelector('.player');
+            if (vidEl && vidEl.webkitShowPlaybackTargetPicker) airplayAvailable = true;
+        }
+
+        function updateCastButtonVisibility() {
+            const btn = document.getElementById('cast-btn');
+            const txt = document.getElementById('cast-btn-text');
+            if (!btn || !txt) return;
+            btn.style.display = 'inline-flex';
+            if (!selectedCastProtocol) {
+                if (castApiAvailable) selectedCastProtocol = 'chromecast';
+                else if (airplayAvailable) selectedCastProtocol = 'airplay';
+                else selectedCastProtocol = 'dlna';
+            }
+            updateCastButtonState();
+        }
+
+        function updateCastButtonState(state) {
+            const btn = document.getElementById('cast-btn');
+            const txt = document.getElementById('cast-btn-text');
+            if (!btn || !txt) return;
+            btn.classList.remove('casting');
+            if (typeof cast !== 'undefined' && state === cast.framework.CastState.CONNECTED) {
+                txt.textContent = 'Casting\u2026';
+                btn.classList.add('casting');
+            } else if (typeof cast !== 'undefined' && state === cast.framework.CastState.CONNECTING) {
+                txt.textContent = 'Connecting\u2026';
+            } else if (selectedCastProtocol === 'airplay' && airplayAvailable) {
+                txt.textContent = 'AirPlay';
+            } else if (selectedCastProtocol === 'dlna') {
+                txt.textContent = 'Cast (DLNA)';
+            } else {
+                txt.textContent = 'Cast to Device';
+            }
+        }
+
+        function setupCastListeners() {
+            const context = cast.framework.CastContext.getInstance();
+            context.addEventListener(cast.framework.CastContextEventType.CAST_STATE_CHANGED, e => updateCastButtonState(e.castState));
+            updateCastButtonState(context.getCastState());
+            context.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, e => {
+                if (e.sessionState === cast.framework.SessionState.SESSION_STARTED) {
+                    castSession = e.session;
+                    loadMediaOnReceiver();
+                } else if (e.sessionState === cast.framework.SessionState.SESSION_ENDED) {
+                    castSession = null;
+                    updateCastButtonState(cast.framework.CastState.NOT_CONNECTED);
+                }
+            });
+        }
+
+        function getMediaMimeType() {
+            const vidEl = player ? player.media : document.querySelector('.player');
+            const src = vidEl && (vidEl.currentSrc || vidEl.src);
+            if (src) {
+                if (src.includes('.mkv') || src.includes('.webm')) return 'video/webm';
+                if (src.includes('.mov') || src.includes('.m4v')) return 'video/quicktime';
+                if (src.includes('.ts') || src.includes('.m3u8')) return 'application/vnd.apple.mpegurl';
+            }
+            return 'video/mp4';
+        }
+
+        function toggleCast() {
+            checkAirPlaySupport();
+            if (selectedCastProtocol === 'chromecast' && castApiAvailable) {
+                cast.framework.CastContext.getInstance().requestSession().catch(() => fallbackToDLNA());
+            } else if (selectedCastProtocol === 'airplay' && airplayAvailable) {
+                const vidEl = document.querySelector('.player');
+                if (vidEl && vidEl.webkitShowPlaybackTargetPicker) vidEl.webkitShowPlaybackTargetPicker();
+                else fallbackToDLNA();
+            } else {
+                fallbackToDLNA();
+            }
+        }
+
+        function fallbackToDLNA() {
+            const vidEl = document.querySelector('.player');
+            if (!vidEl) return;
+            if (vidEl.webkitShowPlaybackTargetPicker) vidEl.webkitShowPlaybackTargetPicker();
+            else if (vidEl.showPlaybackTargetPicker) vidEl.showPlaybackTargetPicker();
+            else if (typeof window.chrome !== 'undefined' && window.chrome.cast) {
+                cast.framework.CastContext.getInstance().requestSession().catch(() => showPlaybackToast('No casting devices found'));
+            } else {
+                showPlaybackToast('Cast not supported on this browser');
+            }
+        }
+
+        function loadMediaOnReceiver() {
+            if (!castSession) return;
+            const vidEl = player ? player.media : document.querySelector('.player');
+            let currentSrc = STREAM_URL;
+            let currentTime = 0;
+            if (vidEl) {
+                const srcVal = vidEl.currentSrc || vidEl.src;
+                if (srcVal && !srcVal.startsWith('blob:')) currentSrc = srcVal;
+                currentTime = vidEl.currentTime;
+                if (player) player.pause(); else vidEl.pause();
+            }
+            if (currentSrc && !currentSrc.startsWith('http://') && !currentSrc.startsWith('https://')) {
+                currentSrc = new URL(currentSrc, window.location.href).toString();
+            }
+            const mediaInfo = new chrome.cast.media.MediaInfo(currentSrc, getMediaMimeType());
+            mediaInfo.metadata = new chrome.cast.media.GenericMediaMetadata();
+            mediaInfo.metadata.metadataType = chrome.cast.media.MetadataType.GENERIC;
+            mediaInfo.metadata.title = FILE_NAME;
+            mediaInfo.streamType = chrome.cast.media.StreamType.BUFFERED;
+            const request = new chrome.cast.media.LoadRequest(mediaInfo);
+            request.currentTime = currentTime;
+            request.autoplay = true;
+            castSession.loadMedia(request).then(
+                () => showPlaybackToast('Now casting to TV'),
+                (err) => { showPlaybackToast('Cast failed: ' + (err.message || err.code || 'Unknown error')); fallbackToDLNA(); }
+            );
+        }
+
+        document.addEventListener('deepstream-player-ready', () => { checkAirPlaySupport(); updateCastButtonVisibility(); });
+        document.addEventListener('DOMContentLoaded', () => { checkAirPlaySupport(); updateCastButtonVisibility(); });
+
+        function copyLink() {
+            navigator.clipboard.writeText(STREAM_URL).then(function() {
+                var btn = document.getElementById('copy-btn');
+                btn.classList.add('copied');
+                btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> Copied';
+                setTimeout(function() {
+                    btn.classList.remove('copied');
+                    btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg> Copy Link';
+                }, 2000);
+            });
+        }
+    </script>
+    <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
+</body>
+</html>
